@@ -306,6 +306,28 @@ def unversion_imports(path, version):
     return changed
 
 
+def replace_needed(path, old, new):
+    """Point the DT_NEEDED entry `old` of an ELF file at `new`, in place.
+
+    As with rename_ndk_platform, the new name must not be longer than the
+    old one, so the string is rewritten inside .dynstr and nothing moves.
+    The old name must appear once in the file, so no other string that
+    shares its bytes changes with it.
+    """
+    path = Path(path)
+    data = bytearray(path.read_bytes())
+    if len(new.encode()) > len(old.encode()):
+        raise FixupError(f"{path.name}: {new} is longer than {old}")
+    if bytes(data).count(old.encode() + b"\0") != 1:
+        raise FixupError(f"{path.name}: {old} is not a unique string")
+    for offset, name in needed(bytes(data)):
+        if name == old:
+            data[offset:offset + len(old.encode())] = new.encode() + b"\0" * (len(old.encode()) - len(new.encode()))
+            path.write_bytes(bytes(data))
+            return [(old, new)]
+    raise FixupError(f"{path.name}: no DT_NEEDED {old}")
+
+
 def regex_replace(path, pattern, replacement):
     """re.sub on a text file; the pattern must match, so a changed file is noticed.
 
@@ -346,10 +368,35 @@ FIXUPS = {
     # missing file fails the parse of the codec list.
     "vendor/etc/media_codecs_cape.xml": [
         ("regex_replace", r'^[ \t]*<Include href="media_codecs_google_(audio|c2|telephony)\.xml" ?/>\r?\n', "")],
+    # tinyxml2: the Android 12 build (libtxml2v31, Android.bp) instead of the
+    # Android 17 one, whose XMLDocument is bigger than the blobs reserve.
+    **{entry: [("replace_needed", "libtinyxml2.so", "libtxml2v31.so")]
+       for entry in (
+           "vendor/bin/hw/vendor.qti.camera.provider@2.7-service_64",
+           "vendor/lib64/camx.provider@2.4-legacy.so",
+           "vendor/lib64/camx.provider@2.5-legacy.so",
+           "vendor/lib64/camx.provider@2.6-legacy.so",
+           "vendor/lib64/camx.provider@2.7-legacy.so",
+           "vendor/lib64/com.qti.feature2.anchorsync.so",
+           "vendor/lib64/libaudiocloudctrl.so",
+           "vendor/lib64/libdpps.so",
+           "vendor/lib64/liblearningmodule.so",
+           "vendor/lib64/libsnapdragoncolor-manager.so",
+       )},
+    # libaudioroute: the Android 12 build (libaroute_v31), whose struct
+    # mixer_state matches what libaudioroute_ext fills in.
+    **{entry: [("replace_needed", "libaudioroute.so", "libaroute_v31.so")]
+       for entry in (
+           "vendor/lib64/libagm.so",
+           "vendor/lib64/libar-pal.so",
+           "vendor/lib64/libaudioroute_ext.so",
+           "vendor/lib64/libmcs.so",
+           "vendor/lib64/libmmhardware.so",
+       )},
 }
 
 _OPERATIONS = {"add_needed": add_needed, "unversion_imports": unversion_imports,
-               "regex_replace": regex_replace}
+               "replace_needed": replace_needed, "regex_replace": regex_replace}
 
 
 def apply(entry, path):

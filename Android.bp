@@ -16,6 +16,50 @@ cc_library_shared {
     shared_libs: ["libprocessgroup"],
 }
 
+// Android 12 builds of C++ libraries whose layout changed by Android 17, for
+// the stock blobs only (tools/blob_fixups.py points their DT_NEEDED here).
+// The names are not longer than the originals, so the rename is in place.
+//
+// tinyxml2 8.0.0 (external/tinyxml2, android-12.0.0_r34): the blobs reserve
+// sizeof(XMLDocument) = 0x308 on the stack; the Android 17 libtinyxml2
+// constructor writes up to 0x370, which overwrote the saved registers of
+// libsnapdragoncolor-manager StcOrderParserImpl::ParseFile (composer SIGSEGV
+// in StcManager::Init) and broke the camera and audio cloud control blobs.
+cc_library_shared {
+    name: "libtxml2v31",
+    vendor: true,
+    srcs: ["compat/tinyxml2-v31/tinyxml2.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-implicit-fallthrough",
+    ],
+    shared_libs: ["liblog"],
+}
+
+// libaudioroute (system/media/audio_route, android-12.0.0_r34): the stock
+// libaudioroute_ext fills struct mixer_state entries of 0x30 bytes; the
+// Android 17 library uses 0x48, so audio_route_update_mixer read garbage and
+// the audio HAL crashed in mixer_ctl_get_type (and with it sound trigger,
+// which left system_server blocked until the watchdog killed it).
+cc_library_shared {
+    name: "libaroute_v31",
+    vendor: true,
+    srcs: ["compat/audio_route-v31/audio_route.c"],
+    local_include_dirs: ["compat/audio_route-v31/include"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libcutils",
+        "libexpat",
+        "liblog",
+        "libtinyalsa",
+        "libutils",
+    ],
+}
+
 // HIDL interfaces of stock services that ship only as prebuilts. The host
 // init verifier checks the interface lines of their .rc files against the
 // known HIDL interfaces.
