@@ -61,6 +61,17 @@ PRODUCT_ENABLE_UFFD_GC := true
 PRODUCT_PACKAGES += \
     android.hardware.hardware_keystore_V1.xml
 
+# vndservicemanager: the stock display, camera, perf and QMS services talk over
+# /dev/vndbinder. Without it the composer waits forever and SurfaceFlinger
+# never starts (init: "service vndservicemanager not found").
+PRODUCT_PACKAGES += \
+    vndservicemanager
+
+# Wi-Fi supplicant and SoftAP, AIDL (BoardConfigCommon.mk selects the driver).
+PRODUCT_PACKAGES += \
+    hostapd \
+    wpa_supplicant
+
 # Runtime resource overlays of the SoC (overlay/, vendor): the values of the
 # stock OS3.0.8.0 QTI common overlays that Android 17 still defines
 # (docs/OVERLAYS.md). The device tree adds its display and model overlays.

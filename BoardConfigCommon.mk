@@ -205,5 +205,16 @@ BOARD_BOOTCONFIG += androidboot.init_fatal_reboot_target=recovery
 BOARD_KERNEL_CMDLINE += printk.devkmsg=on
 endif
 
+# Wi-Fi: AOSP 17 wpa_supplicant and hostapd (AIDL) with the Qualcomm driver
+# command library (hardware/qcom-caf/wlan, lib_driver_cmd_qcwcn), as
+# docs/A17_HAL_MATRIX.md plans. Without these the build installs neither and
+# the framework cannot turn Wi-Fi on (wlan0 stays down).
+BOARD_WLAN_DEVICE := qcwcn
+BOARD_HOSTAPD_DRIVER := NL80211
+BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
+BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
+WPA_SUPPLICANT_VERSION := VER_0_8_X
+
 # Proprietary files
 include vendor/xiaomi/sm8450-common/BoardConfigVendor.mk
