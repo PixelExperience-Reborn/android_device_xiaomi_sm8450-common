@@ -20,7 +20,12 @@ ro.soc.manufacturer=QTI
 ro.soc.model=SM8475
 
 # Display: Qualcomm composer (SDM)
-ro.vendor.display.hwc_thermal_dimming=true
+# false: with true, HWPeripheralDRM::SetPanelBrightness sends every level
+# above 0 to HWBacklightThermal, which writes only
+# /sys/class/mi_display/disp-DSI-0/brightness_clone; msm_drm stores that value
+# and nothing applies it to the panel without the MIUI framework, so the
+# screen stays black after unlocking (0 still goes to panel0-backlight).
+ro.vendor.display.hwc_thermal_dimming=false
 vendor.display.comp_mask=0
 vendor.display.disable_3d_adaptive_tm=0
 vendor.display.disable_excl_rect=0
