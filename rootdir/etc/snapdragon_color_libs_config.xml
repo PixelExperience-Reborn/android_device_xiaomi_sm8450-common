@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: PixelExperience-Reborn
+    SPDX-License-Identifier: Apache-2.0
+
+    Color libraries libsnapdragoncolor-manager loads at StcManager::Init
+    (it reads this path and fails without it). Stock OS3.0.8.0 also lists
+    libmi-stc-HW-modulate.so, which links Xiaomi libraries this build does not
+    ship (libeyecare, libmiXmlParser), so only the Qualcomm QDCM library stays.
+-->
+<StcLibraries>
+    <Library>
+        <Name>libsnapdragoncolor-qdcm.so</Name>
+        <ProcessingOrder>1</ProcessingOrder>
+    </Library>
+</StcLibraries>

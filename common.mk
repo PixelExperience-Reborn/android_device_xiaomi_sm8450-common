@@ -136,6 +136,10 @@ PRODUCT_COPY_FILES += \
     device/xiaomi/sm8450-common/rootdir/etc/init.qcom.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.qcom.usb.rc \
     device/xiaomi/sm8450-common/rootdir/etc/charger_fstab.qti:$(TARGET_COPY_OUT_VENDOR)/etc/charger_fw_fstab.qti
 
+# Color libraries of the composer's snapdragoncolor manager (QDCM only).
+PRODUCT_COPY_FILES += \
+    device/xiaomi/sm8450-common/rootdir/etc/snapdragon_color_libs_config.xml:$(TARGET_COPY_OUT_VENDOR)/etc/snapdragon_color_libs_config.xml
+
 # Health: the AOSP 17 health HAL (AIDL, with its own VINTF fragment), reading
 # the power supplies of the Qualcomm battery charger driver; it also runs the
 # off-mode charger (class charger) and the recovery health service.
