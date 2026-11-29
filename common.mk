@@ -140,6 +140,16 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     device/xiaomi/sm8450-common/rootdir/etc/snapdragon_color_libs_config.xml:$(TARGET_COPY_OUT_VENDOR)/etc/snapdragon_color_libs_config.xml
 
+# Power: Android 17 needs an IPower service. With none, HintManagerService
+# reads SupportInfo.headroom of a null SupportInfo and system_server
+# crash-loops at boot. The stock power HAL is AIDL power 1, below FCM level 7
+# (see the perf HAL section of proprietary-files.txt), so until
+# vendor/qcom/opensource/power is in the manifest the AOSP 17 example service
+# (hardware/interfaces/power/aidl/default, with its own rc and VINTF fragment)
+# keeps the framework up; it applies no perf boosts.
+PRODUCT_PACKAGES += \
+    android.hardware.power-service.example
+
 # Health: the AOSP 17 health HAL (AIDL, with its own VINTF fragment), reading
 # the power supplies of the Qualcomm battery charger driver; it also runs the
 # off-mode charger (class charger) and the recovery health service.
