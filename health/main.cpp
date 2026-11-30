@@ -9,7 +9,8 @@
  * read. Qualcomm calls get_soc_info() of the closed libsoc_helper, whose header
  * is not published; this reads the same value from the kernel ABI
  * /sys/devices/soc0/soc_id. Unused locals are dropped and fd is initialized
- * (-Wall -Werror).
+ * (-Wall -Werror); ChargerUtils.h is included only with the charger UI, as in
+ * the AOSP example (the recovery variant has none).
  */
 
 #define LOG_TAG "android.hardware.health-service.qti"
@@ -23,8 +24,18 @@
 #include <cutils/klog.h>
 #include <cutils/properties.h>
 #include <health/utils.h>
-#include <health-impl/ChargerUtils.h>
 #include <health-impl/Health.h>
+
+// The recovery variant has no charger UI (CHARGER_FORCE_NO_UI=1 from
+// libhealth_aidl_charger_defaults) and so no charger headers, as in the AOSP
+// example service.
+#ifndef CHARGER_FORCE_NO_UI
+#define CHARGER_FORCE_NO_UI 0
+#endif
+
+#if !CHARGER_FORCE_NO_UI
+#include <health-impl/ChargerUtils.h>
+#endif
 
 #define ARRAY_SIZE(x)     (sizeof(x) / sizeof((x)[0]))
 
