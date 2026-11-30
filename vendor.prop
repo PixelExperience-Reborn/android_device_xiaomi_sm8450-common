@@ -228,6 +228,12 @@ telephony.lteOnCdmaDevice=1
 # Stock sets these in the system build.prop.
 persist.vendor.cne.feature=1
 persist.vendor.data.mode=concurrent
+# Mobile data in the setup wizard. Until setup is finished (DEVICE_PROVISIONED
+# is 0) the Android 17 DataSettingsManager enables mobile data only if
+# DEVICE_PROVISIONING_MOBILE_DATA_ENABLED is set, whose default is this
+# property (false when unset). Without it the setup wizard had no internet
+# without Wi-Fi ("getDataEnabled during provisioning retVal=false").
+ro.com.android.prov_mobiledata=true
 
 # Bluetooth
 bluetooth.profile.asha.central.enabled=true
