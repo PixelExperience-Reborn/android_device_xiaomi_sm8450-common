@@ -310,12 +310,35 @@ class VintfTest(unittest.TestCase):
             for module in BUILT[name]:
                 self.assertRegex(common, rf"(?m)^\s+{re.escape(module)}( \\)?$", (name, module))
 
-    def test_health_is_the_aosp_aidl_hal(self):
-        # Stock health is HIDL 2.1, which level 7 does not accept.
+    def test_health_is_the_qualcomm_aidl_hal_from_source(self):
+        # Stock health is HIDL 2.1, which level 7 does not accept. The Qualcomm
+        # AIDL service (health/) waits for the battery power supply of the
+        # charger driver; the AOSP example scans once, before the ADSP
+        # registers it, and reports no battery.
         common = (ROOT / "common.mk").read_text()
+        for module in ("android.hardware.health-service.qti",
+                       "android.hardware.health-service.qti_recovery"):
+            self.assertRegex(common, rf"(?m)^\s+{re.escape(module)}( \\)?$")
         for module in ("android.hardware.health-service.example",
                        "android.hardware.health-service.example_recovery"):
-            self.assertRegex(common, rf"(?m)^\s+{re.escape(module)}( \\)?$")
+            self.assertNotRegex(common, rf"(?m)^\s+{re.escape(module)}( \\)?$")
+        bp = (ROOT / "health/Android.bp").read_text()
+        self.assertIn('vintf_fragments: ["android.hardware.health-service.qti.xml"]', bp)
+        fragment = ET.parse(ROOT / "health/android.hardware.health-service.qti.xml").getroot()
+        self.assertEqual(fragment.find("hal/version").text, "5")
+        main = (ROOT / "health/main.cpp").read_text()
+        self.assertIn("/sys/class/power_supply/battery/capacity", main)
+        self.assertNotIn("libsoc_helper", (ROOT / "health/Android.bp").read_text())
+        contexts = (ROOT / "sepolicy/source/file_contexts").read_text()
+        self.assertIn(r"android\.hardware\.health-service\.qti    u:object_r:hal_health_default_exec:s0", contexts)
+
+    def test_power_is_the_qualcomm_aidl_hal_from_source(self):
+        # Stock power is AIDL 1, below level 7; the source service is AIDL 3.
+        common = (ROOT / "common.mk").read_text()
+        self.assertRegex(common, r"(?m)^\s+android\.hardware\.power-service-qti$")
+        self.assertNotIn("android.hardware.power-service.example", common)
+        contexts = (ROOT / "sepolicy/source/file_contexts").read_text()
+        self.assertIn(r"android\.hardware\.power-service-qti    u:object_r:hal_power_default_exec:s0", contexts)
 
     def test_boot_control_is_the_qualcomm_aidl_hal_from_source(self):
         # Vendor and recovery (ADB sideload, fastbootd set_active) each run

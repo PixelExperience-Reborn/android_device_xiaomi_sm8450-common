@@ -1,0 +1,14 @@
+<!--
+  Copyright (c) 2022-2025 Qualcomm Innovation Center, Inc. All rights reserved.
+  SPDX-License-Identifier: BSD-3-Clause-Clear
+
+  PixelExperience-Reborn: version 5, the health AIDL version the Android 17
+  libhealth_aidl_impl implements (Qualcomm's QSSI17.0 fragment says 4).
+-->
+<manifest version="1.0" type="device">
+    <hal format="aidl">
+        <name>android.hardware.health</name>
+        <version>5</version>
+        <fqname>IHealth/default</fqname>
+    </hal>
+</manifest>

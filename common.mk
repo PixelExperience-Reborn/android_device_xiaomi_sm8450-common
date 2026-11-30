@@ -140,22 +140,26 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     device/xiaomi/sm8450-common/rootdir/etc/snapdragon_color_libs_config.xml:$(TARGET_COPY_OUT_VENDOR)/etc/snapdragon_color_libs_config.xml
 
-# Power: Android 17 needs an IPower service. With none, HintManagerService
-# reads SupportInfo.headroom of a null SupportInfo and system_server
-# crash-loops at boot. The stock power HAL is AIDL power 1, below FCM level 7
-# (see the perf HAL section of proprietary-files.txt), so until
-# vendor/qcom/opensource/power is in the manifest the AOSP 17 example service
-# (hardware/interfaces/power/aidl/default, with its own rc and VINTF fragment)
-# keeps the framework up; it applies no perf boosts.
+# Power: the Qualcomm power HAL (vendor/qcom/opensource/power, AIDL power 3,
+# with its own rc and VINTF fragment). Android 17 needs an IPower service: with
+# none, HintManagerService reads SupportInfo.headroom of a null SupportInfo and
+# system_server crash-loops at boot. The stock service is AIDL power 1, below
+# FCM level 7; the source one sends the boosts of the framework (interaction,
+# launch, display on/off, expensive rendering) to the stock perf HAL through
+# libqti-perfd-client, as stock does.
 PRODUCT_PACKAGES += \
-    android.hardware.power-service.example
+    android.hardware.power-service-qti
 
-# Health: the AOSP 17 health HAL (AIDL, with its own VINTF fragment), reading
-# the power supplies of the Qualcomm battery charger driver; it also runs the
-# off-mode charger (class charger) and the recovery health service.
+# Health: the Qualcomm health AIDL service (health/, from healthd-ext of the
+# Waipio QSSI17.0 release), on the Android 17 health library. The battery
+# power supply of the Qualcomm charger driver appears only when the ADSP is up,
+# after the HAL class starts; this service waits for it, while the AOSP example
+# scans once and reports "battery none" (battery level "?" in the status bar).
+# It also runs the off-mode charger (class charger) and the recovery service.
+# health/ is in the namespace of this tree (Android.bp).
 PRODUCT_PACKAGES += \
-    android.hardware.health-service.example \
-    android.hardware.health-service.example_recovery
+    android.hardware.health-service.qti \
+    android.hardware.health-service.qti_recovery
 
 # Audio: the AOSP 17 audio service (HIDL audio 7.0, effects 7.0, sound
 # trigger 2.3) loading the stock audio.primary.taro, sound_trigger.primary.taro

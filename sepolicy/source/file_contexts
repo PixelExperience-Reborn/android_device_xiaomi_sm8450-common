@@ -4,3 +4,10 @@
 # Qualcomm AIDL boot control (hardware/qcom-caf/bootctrl). Its recovery
 # variant runs with seclabel hal_bootctl_default from its own rc.
 /(vendor|system/vendor)/bin/hw/android\.hardware\.boot-service\.qti    u:object_r:hal_bootctl_default_exec:s0
+
+# Qualcomm health AIDL service (health/). The recovery variant runs with
+# seclabel hal_health_default from its own rc.
+/(vendor|system/vendor)/bin/hw/android\.hardware\.health-service\.qti    u:object_r:hal_health_default_exec:s0
+
+# Qualcomm power AIDL service (vendor/qcom/opensource/power).
+/(vendor|system/vendor)/bin/hw/android\.hardware\.power-service-qti    u:object_r:hal_power_default_exec:s0

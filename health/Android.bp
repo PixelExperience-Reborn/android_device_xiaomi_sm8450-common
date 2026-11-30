@@ -1,0 +1,46 @@
+//
+// SPDX-FileCopyrightText: PixelExperience-Reborn
+// SPDX-License-Identifier: Apache-2.0
+//
+// Qualcomm health AIDL service (healthd-ext, aidl/, CodeLinaro tag
+// LA.VENDOR.16.2.9.r1-06100-WAIPIO.QSSI17.0), built on the Android 17
+// libhealth_aidl_impl (health AIDL 5) as the AOSP example service is. Unlike
+// the example, it waits at start for the battery power supply of the Qualcomm
+// charger driver, which the ADSP registers after the HAL class starts; the
+// example scans once and then reports "battery none" for the whole session.
+// main.cpp is BSD-3-Clause-Clear (Qualcomm), see its header.
+
+cc_defaults {
+    name: "android.hardware.health-service.qti-defaults",
+    relative_install_path: "hw",
+    vintf_fragments: ["android.hardware.health-service.qti.xml"],
+    defaults: [
+        "libhealth_aidl_impl_user",
+    ],
+    static_libs: [
+        "libhealth_aidl_impl",
+    ],
+    srcs: [
+        "main.cpp",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.health-service.qti",
+    vendor: true,
+    defaults: ["android.hardware.health-service.qti-defaults"],
+    init_rc: ["android.hardware.health-service.qti.rc"],
+    overrides: ["charger"],
+}
+
+cc_binary {
+    name: "android.hardware.health-service.qti_recovery",
+    recovery: true,
+    defaults: ["android.hardware.health-service.qti-defaults"],
+    init_rc: ["android.hardware.health-service.qti_recovery.rc"],
+    overrides: ["charger.recovery"],
+}
