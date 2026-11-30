@@ -477,7 +477,9 @@ vendor/firmware/evass.mdt|9f2ed8c83dd553cd0a5664252b1eb47b5ba272cd4e7d1e2a2aa639
 
 # === Security: KeyMint, Gatekeeper, identity, QSEECom/QTEE connector ===
 # No source exists. Needed for FBE/metadata encryption and lockscreen credentials.
-# The Gatekeeper service registers the passthrough implementation of vendor/lib64/hw.
+# The Gatekeeper, QSEECom and QTEE connector services register the passthrough
+# implementations of vendor/lib64/hw; without them they exit at start
+# (getService() failed) and init restarts them in a loop.
 # Loaded by name (dlopen) by the listed blobs, with their dependencies (stock OS3.0.8.0).
 vendor/bin/hw/android.hardware.gatekeeper@1.0-service-qti|2f0538bf02cf62a0cb66e8351205edbef28b0e77d6d6da2175310becc71df2a6
 vendor/bin/hw/android.hardware.identity-service-qti|f55882adbd0bcb4502018fd4d0e0a639544bcbdf525045ab8691e0bc639fdca7
@@ -492,6 +494,8 @@ vendor/etc/init/qseecomd.rc|09a1eaa5077f1ab8833676d2fc352cd9730b763da9823caba8c8
 vendor/etc/init/vendor.qti.hardware.qseecom@1.0-service.rc|fe3a6b4c1fbd70e60f8688be4f580f08ab3bb7949189aabea0750db5d001db79
 vendor/etc/init/vendor.qti.hardware.qteeconnector@1.0-service.rc|2c3fb3bd00f789abaa60015b39548d3567c9d5f141e8bcc03e2ac3dbe1e08d42
 vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl-qti.so|4e0d3b867a1d9a8db054c7e57fe67dd189f463f0bdd72ead5b68990e669944fd
+vendor/lib64/hw/vendor.qti.hardware.qseecom@1.0-impl.so|e5729696e246fa3b19b6e5046721e1fd325b96f3cdaee941c0cc7c0b8d4d5373
+vendor/lib64/hw/vendor.qti.hardware.qteeconnector@1.0-impl.so|19e280e1a9a496acf2bcda22a403f7cf2137e6c503c281b68ac239a591847ebb
 vendor/lib64/libGPreqcancel.so|e8d4672d607af7dd0071d13fb2b9c821da735cbdc209b84d4056df00e24d9a01
 vendor/lib64/libGPreqcancel_svc.so|a0064d6f2acde18dedf456fca8620e9d5db139ee3d2728a9fabdc8d7541d10dc
 vendor/lib64/libQTEEConnector_listener.so|cdde31d4534265c6abdb30d314957814bd8a5751e9e38bceedd04b97fa188a39
