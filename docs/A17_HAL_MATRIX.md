@@ -56,8 +56,8 @@ VINTF (`vintf_fragments` модулей).
 | HAL | В стоке | Матрица A17 ур. 7 | Решение |
 |---|---|---|---|
 | boot | HIDL 1.2 | HIDL 1.2 / AIDL | из исходников: AIDL boot control Qualcomm (`hardware/qcom-caf/bootctrl`, LineageOS lineage-24.0-caf) — слоты A/B в атрибутах GPT и загрузочный LUN UFS через ufs-bsg, как стоковый `librecovery_updater`; вариант `.recovery` работает в recovery (ADB sideload, `fastboot set_active`). Стоковая HIDL-цепочка (`boot@1.0-impl-1.2-qti`, `libboot_control_qti`, `librecovery_updater`) не ставится |
-| health | HIDL 2.1 | **только AIDL 1** | из исходников: AIDL health + режим зарядки |
-| power | AIDL v1 | AIDL 2–3 | из исходников: `vendor/qcom/opensource/power`; стоковый perf HAL остаётся |
+| health | HIDL 2.1 | **только AIDL 1** | из исходников: QTI health AIDL 5 (`health/`, healthd-ext Qualcomm Waipio QSSI17.0) + режим зарядки и recovery; ждёт появления батареи драйвера `qti_battery_charger` (регистрируется после старта ADSP), пример AOSP её не находил («?» вместо заряда) |
+| power | AIDL v1 | AIDL 2–3 | из исходников: `vendor/qcom/opensource/power` (AIDL 3, `android.hardware.power-service-qti`); подсказки идут в стоковый perf HAL через `libqti-perfd-client` |
 | thermal | HIDL 1.0/2.0 (`thermal@2.0-service.qti-v2`) | HIDL 2.0 | сток; 1.0 объявлен рядом с 2.0, как в стоке (для клиентов @1.0) |
 | usb | HIDL 1.2 | HIDL 1.0–1.3 | сток |
 | graphics.composer | HIDL 2.4 + `IQtiComposer` 3.1 | HIDL 2.1–2.4 | сток; плюс `vendor.display.config` 2.0 (`libdisplayconfig.qti`) и AIDL `display.config` v5 |
@@ -68,7 +68,7 @@ VINTF (`vintf_fragments` модулей).
 | bluetooth (HCI) | HIDL 1.0 | HIDL 1.0–1.1 | сток (служба + passthrough `bluetooth@1.0-impl-qti`, `btconfigstore@2.0-impl`) |
 | bluetooth.audio | HIDL 2.0 | **только AIDL 2** | из исходников: AIDL Bluetooth Audio |
 | wifi | HIDL 1.5 | HIDL 1.3–1.6 | сток |
-| wifi.supplicant / hostapd | HIDL 1.4 / 1.3 | **только AIDL** | из исходников: `wpa_supplicant`/`hostapd` AOSP 17 + `lib_driver_cmd_qcwcn` |
+| wifi.supplicant / hostapd | HIDL 1.4 / 1.3 | **только AIDL** | из исходников: `wpa_supplicant`/`hostapd` AOSP 17 (Soong) + `lib_driver_cmd_qcwcn` из `hardware/qcom/wlan/wcn6740` (Soong-модуль; legacy — только Android.mk, Soong его не видит); rc супликанта — `WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY`; конфиги — стоковые |
 | radio / radio.config | HIDL 1.6 + ISap 1.2 / config 1.3 | те же | сток (QCRIL `libqcrilNr`), телефония A17 поддерживает HIDL 1.6 |
 | QTI radio | qtiradio 1.0/2.6 + AIDL v5, IMS radio AIDL v7, uim, lpa, am, qcrilhook, deviceinfo, data.connection/iwlan 1.1, data.connectionfactory AIDL | — (vendor) | сток, все экземпляры, которые регистрирует QCRIL с его модулями (`libqcrilDataModule`, `deviceInfoServiceModuleNr`) |
 | IMS | `ims.factory` 1.1/2.2, `imsrtpservice` 3.0, `callinfo` 1.0, `imscmservice` 2.2, `uceservice` 2.3 | — (vendor) | сток (`imsdaemon` с `lib-imsservice`/`lib-imsrcsservice`, `ims_rtp_daemon`); клиенты — стоковые приложения IMS system_ext (docs/IMS.md) |
