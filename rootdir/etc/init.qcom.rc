@@ -77,6 +77,11 @@ on boot
     chmod 0660 /sys/module/bluetooth_power/parameters/power
     chmod 0660 /sys/class/rfkill/rfkill0/state
     chmod 0660 /sys/class/rfkill/rfkill0/device/extldo
+    # Bluetooth UART (QCA6490 over the QUP serial port): the stock Bluetooth
+    # HAL runs as bluetooth and opens it; root-owned, its initialization fails
+    # and the Bluetooth stack aborts in initializationComplete.
+    chown bluetooth net_bt /dev/ttyHS0
+    chmod 0660 /dev/ttyHS0
     chown system system /sys/module/sco/parameters/disable_esco
     chown system system /sys/kernel/boot_slpi/ssr
 
@@ -132,6 +137,12 @@ on post-fs-data
     mkdir /data/vendor/ramdump 0771 root system
     mkdir /data/vendor/bluetooth 0770 bluetooth bluetooth
     mkdir /data/vendor/ramdump/bluetooth 0770 bluetooth bluetooth
+
+    # IPA manager (ipacm): its pid file and filter configuration. Stock
+    # creates the directory in ipacm-diag.rc, which is not shipped; without it
+    # ipacm cannot take its pid lock and exits at every start.
+    mkdir /data/vendor/ipa 0770 radio radio
+    chmod 0770 /data/vendor/ipa
 
     # Wi-Fi.
     mkdir /data/vendor/wifi 0770 wifi wifi
