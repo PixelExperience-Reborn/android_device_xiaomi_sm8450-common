@@ -87,7 +87,7 @@ VINTF (`vintf_fragments` модулей).
 | light | AIDL v1 | AIDL 1–2 | сток |
 | memtrack | AIDL v1 | AIDL 1 | сток |
 | perf, capabilityconfigstore, servicetracker, limits, dsp, qseecom, qteeconnector | — (vendor) | — | сток (с passthrough-реализациями, где служба их грузит) |
-| vibrator | AIDL, экземпляр **`vibratorfeature`** | AIDL 1–2 (`default`) | этап C: HAL из исходников под драйвер mondrian |
+| vibrator | AIDL, экземпляр **`vibratorfeature`** | AIDL 1–2 (`default`) | из исходников: `vendor.qti.hardware.vibrator.service` (`vendor/qcom/opensource/vibrator`, AIDL 2, `IVibrator/default`) на стоковом драйвере `qcom-hv-haptics` (EV_FF, vendor_dlkm), библиотека эффектов `libqtivibratoreffect` базы PE; служба Xiaomi `vibratorfeature` не ставится |
 | biometrics.fingerprint | HIDL 2.1 + расширения Xiaomi | HIDL 2.1–2.3 / AIDL 2 | этап C: AIDL UDFPS поверх стокового `mfp-daemon` |
 | ir | HIDL 1.0 | **только AIDL 1** | этап C: AIDL IR (`/dev/ir_spi`) |
 | dumpstate, atrace, media.omx | HIDL | — | не ставим |

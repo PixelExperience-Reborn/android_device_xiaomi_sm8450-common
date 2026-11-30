@@ -150,6 +150,19 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.power-service-qti
 
+# Vibrator: the Qualcomm vibrator AIDL service (vendor/qcom/opensource/vibrator,
+# AIDL vibrator 2, with its own rc and VINTF fragment) on the haptics driver of
+# the stock kernel (qcom-hv-haptics, an EV_FF input device), with the effect
+# library the PE base selects (libqtivibratoreffect). The framework uses
+# IVibrator/default; the stock Xiaomi service registers only
+# "vibratorfeature" and is not shipped. The input devices the vibrator HAL
+# owns are excluded from the input framework.
+$(call soong_config_set,vibrator,vibratortargets,vibratoraidlV2target)
+PRODUCT_PACKAGES += \
+    vendor.qti.hardware.vibrator.service
+PRODUCT_COPY_FILES += \
+    vendor/qcom/opensource/vibrator/excluded-input-devices.xml:$(TARGET_COPY_OUT_VENDOR)/etc/excluded-input-devices.xml
+
 # Health: the Qualcomm health AIDL service (health/, from healthd-ext of the
 # Waipio QSSI17.0 release), on the Android 17 health library. The battery
 # power supply of the Qualcomm charger driver appears only when the ADSP is up,
