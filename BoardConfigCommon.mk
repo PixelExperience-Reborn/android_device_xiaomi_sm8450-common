@@ -205,16 +205,26 @@ BOARD_BOOTCONFIG += androidboot.init_fatal_reboot_target=recovery
 BOARD_KERNEL_CMDLINE += printk.devkmsg=on
 endif
 
-# Wi-Fi: AOSP 17 wpa_supplicant and hostapd (AIDL) with the Qualcomm driver
-# command library (hardware/qcom-caf/wlan, lib_driver_cmd_qcwcn), as
-# docs/A17_HAL_MATRIX.md plans. Without these the build installs neither and
-# the framework cannot turn Wi-Fi on (wlan0 stays down).
-BOARD_WLAN_DEVICE := qcwcn
+# Wi-Fi: AOSP 17 wpa_supplicant and hostapd (AIDL, built with Soong) with the
+# Qualcomm driver command library of hardware/qcom/wlan, as
+# docs/A17_HAL_MATRIX.md plans. Without them the build installs neither and the
+# framework cannot turn Wi-Fi on (wlan0 stays down).
+# - Soong links the private library, so it must be a Soong module: the
+#   legacy/ one of hardware/qcom/wlan is an Android.mk module Soong cannot see;
+#   the one of the wcn6740 tree (its own Soong namespace) is the current
+#   Qualcomm driver_cmd_nl80211 for the qca_cld3 driver, referenced by its
+#   namespace path.
+# - WPA_SUPPLICANT_VERSION and BOARD_WLAN_DEVICE stay unset: with VER_0_8_X the
+#   legacy config makefile includes wpa_supplicant_conf.mk, which Android 17
+#   turns into a build error, and the Qualcomm NL80211 flags are the default.
+#   The supplicant configuration and overlays are the stock ones
+#   (proprietary-files.txt).
+# - The supplicant init script is installed only with this flag set.
 BOARD_HOSTAPD_DRIVER := NL80211
-BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
+BOARD_HOSTAPD_PRIVATE_LIB := //hardware/qcom/wlan/wcn6740:lib_driver_cmd_qcwcn
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
-BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
-WPA_SUPPLICANT_VERSION := VER_0_8_X
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := //hardware/qcom/wlan/wcn6740:lib_driver_cmd_qcwcn
+WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 
 # Proprietary files
 include vendor/xiaomi/sm8450-common/BoardConfigVendor.mk
