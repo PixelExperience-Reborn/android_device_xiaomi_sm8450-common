@@ -127,6 +127,13 @@ SERVERS = {
     "android.hardware.usb": ["vendor/bin/hw/android.hardware.usb@1.2-service-qti"],
     "android.hardware.wifi": ["vendor/bin/hw/android.hardware.wifi@1.0-service"],
     "vendor.qti.hardware.AGMIPC": ["vendor/bin/hw/vendor.qti.hardware.AGMIPC@1.0-service"],
+    # Registered by the stock audio modules inside the AOSP audio service:
+    # PAL by audio.primary.taro (its init fails without it, so the primary
+    # module does not load) and ListenSoundModel by sound_trigger.primary.taro.
+    "vendor.qti.hardware.pal": ["vendor/lib64/hw/audio.primary.taro.so",
+                                "vendor/lib64/vendor.qti.hardware.pal@1.0-impl.so"],
+    "vendor.qti.hardware.ListenSoundModel": ["vendor/lib64/hw/sound_trigger.primary.taro.so",
+                                             "vendor/lib64/vendor.qti.hardware.ListenSoundModel@1.0-impl.so"],
     "vendor.qti.hardware.capabilityconfigstore": [
         "vendor/bin/hw/vendor.qti.hardware.capabilityconfigstore@1.0-service",
         "vendor/lib64/hw/vendor.qti.hardware.capabilityconfigstore@1.0-impl.so"],
