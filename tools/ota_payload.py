@@ -33,13 +33,10 @@ import urllib.request
 import zipfile
 
 REPLACE, REPLACE_BZ, ZERO, REPLACE_XZ, ZSTD = 0, 1, 6, 8, 14
-_CA_BUNDLES = ("/root/.ccr/ca-bundle.crt", "/etc/ssl/certs/ca-certificates.crt")
 
 
 def _ssl_context() -> ssl.SSLContext:
-    for bundle in _CA_BUNDLES:
-        if os.path.exists(bundle):
-            return ssl.create_default_context(cafile=bundle)
+    """The system CA store; OpenSSL's SSL_CERT_FILE / SSL_CERT_DIR select another one."""
     return ssl.create_default_context()
 
 
