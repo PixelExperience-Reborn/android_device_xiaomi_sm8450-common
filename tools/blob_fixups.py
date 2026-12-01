@@ -11,7 +11,8 @@ shorter), so nothing else in the ELF moves. Only AOSP interfaces
 under their -ndk_platform names in the same proprietary lists.
 
 FIXUPS lists what else single blobs need on Android 17 (add_needed,
-unversion_imports, regex_replace); apply() runs them on a copied file.
+unversion_imports, replace_needed, binary_patch, regex_replace); apply() runs
+them on a copied file.
 """
 import re
 import struct
@@ -328,6 +329,23 @@ def replace_needed(path, old, new):
     raise FixupError(f"{path.name}: no DT_NEEDED {old}")
 
 
+def binary_patch(path, patches):
+    """Overwrite bytes of a blob at fixed file offsets: [(offset, old hex, new hex)].
+
+    Every old value must be there and keep its length, so another build of the
+    blob is noticed instead of being corrupted; nothing in the file moves.
+    """
+    path = Path(path)
+    data = bytearray(path.read_bytes())
+    for offset, old, new in patches:
+        old, new = bytes.fromhex(old), bytes.fromhex(new)
+        if len(old) != len(new) or data[offset:offset + len(old)] != old:
+            raise FixupError(f"{path.name}: unexpected bytes at {offset:#x}")
+        data[offset:offset + len(new)] = new
+    path.write_bytes(bytes(data))
+    return len(patches)
+
+
 def regex_replace(path, pattern, replacement):
     """re.sub on a text file; the pattern must match, so a changed file is noticed.
 
@@ -366,6 +384,19 @@ FIXUPS = {
     # Codec list: AOSP declares its software codecs itself (media swcodec
     # APEX); these Xiaomi copies are not installed, and an Include of a
     # missing file fails the parse of the codec list.
+    # Display: HWPeripheralDRM writes every non-zero brightness to Xiaomi's
+    # /sys/class/mi_display/disp-DSI-0/brightness_clone (maximum 16383), which
+    # only the MIUI software carries to the panel, so the screen stayed black
+    # after unlocking and the brightness did not change. InitBrightnessFd now
+    # builds the mi_display directory from the "panel%d-backlight" format
+    # (0xbbea8 takes the two instructions of 0xbbe78, same code page), and
+    # "brightness_clone"/"max_brightness_clone" are cut to "brightness"/
+    # "max_brightness": the library reads and writes panel0-backlight (4095).
+    "vendor/lib64/libsdmcore.so": [("binary_patch", [
+        (0x2c94f, "5f636c6f6e6500", "00000000000000"),
+        (0x2f5ee, "5f636c6f6e6500", "00000000000000"),
+        (0xbbea8, "63fbfff063bc2a91", "a3fbfff063cc3891"),
+    ])],
     "vendor/etc/media_codecs_cape.xml": [
         ("regex_replace", r'^[ \t]*<Include href="media_codecs_google_(audio|c2|telephony)\.xml" ?/>\r?\n', "")],
     # tinyxml2: the Android 12 build (libtxml2v31, Android.bp) instead of the
@@ -396,7 +427,8 @@ FIXUPS = {
 }
 
 _OPERATIONS = {"add_needed": add_needed, "unversion_imports": unversion_imports,
-               "replace_needed": replace_needed, "regex_replace": regex_replace}
+               "replace_needed": replace_needed, "binary_patch": binary_patch,
+               "regex_replace": regex_replace}
 
 
 def apply(entry, path):
