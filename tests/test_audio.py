@@ -4,23 +4,36 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# prebuilt_etc modules of frameworks/av/services/audiopolicy/config, which is a
-# Soong namespace on Android 17: listed in PRODUCT_PACKAGES they are installed
-# only when the namespace is in PRODUCT_SOONG_NAMESPACES.
+# On Android 17 frameworks/av provides them to vendors as the root-namespace
+# modules aosp_*.xml, each enabled by a frameworks_av Soong config variable.
+# Importing the frameworks/av/services/audiopolicy/config namespace instead adds
+# install rules for every file of it, which collide with the stock files copied
+# to /vendor/etc (audio_policy_volumes.xml).
+REQUIRED = {
+    "aosp_default_volume_tables.xml": "use_aosp_default_volume_tables",
+    "aosp_r_submix_audio_policy_configuration.xml":
+        "use_aosp_r_submix_audio_policy_configuration",
+}
 NAMESPACE = "frameworks/av/services/audiopolicy/config"
-MODULES = {"default_volume_tables.xml", "r_submix_audio_policy_configuration.xml",
-           "audio_policy_volumes.xml", "usb_audio_policy_configuration.xml",
-           "a2dp_in_audio_policy_configuration_7_0.xml",
-           "bluetooth_audio_policy_configuration_7_0.xml"}
 
 
 class AudioPolicyFilesTest(unittest.TestCase):
-    def test_namespace_of_the_aosp_policy_files_is_imported(self):
-        common = (ROOT / "common.mk").read_text()
-        packages = set(re.findall(r"^\s+([\w.@-]+\.xml)\b", common, re.M))
-        self.assertTrue(packages & MODULES, "common.mk installs no AOSP audio policy file")
-        namespaces = re.findall(r"PRODUCT_SOONG_NAMESPACES \+= \\\n((?:\s+\S+(?: \\)?\n)+)", common)
-        self.assertIn(NAMESPACE, " ".join(namespaces))
+    def setUp(self):
+        self.common = (ROOT / "common.mk").read_text()
+
+    def test_aosp_policy_files_are_installed_and_enabled(self):
+        packages = set(re.findall(r"^\s+([\w.@-]+\.xml)\b", self.common, re.M))
+        for module, variable in REQUIRED.items():
+            self.assertIn(module, packages)
+            self.assertIn(
+                f"$(call soong_config_set_bool,frameworks_av,{variable},true)", self.common)
+
+    def test_config_namespace_is_not_imported(self):
+        self.assertNotIn(NAMESPACE, self.common)
+
+    def test_stock_audio_policy_volumes_is_not_replaced(self):
+        packages = set(re.findall(r"^\s+([\w.@-]+\.xml)\b", self.common, re.M))
+        self.assertFalse({"audio_policy_volumes.xml", "aosp_audio_policy_volumes.xml"} & packages)
 
 
 if __name__ == "__main__":

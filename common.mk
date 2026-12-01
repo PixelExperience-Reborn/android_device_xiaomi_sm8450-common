@@ -181,10 +181,12 @@ PRODUCT_PACKAGES += \
 # the SKU comes from the device (sku_cape on mondrian).
 $(call soong_config_set,android_hardware_audio,run_64bit,true)
 # default_volume_tables.xml and r_submix_audio_policy_configuration.xml, which
-# the audio policy includes, are modules of this Soong namespace on Android 17:
-# without it in PRODUCT_SOONG_NAMESPACES they are not installed.
-PRODUCT_SOONG_NAMESPACES += \
-    frameworks/av/services/audiopolicy/config
+# the audio policy includes, come from frameworks/av on Android 17 as the
+# vendor modules aosp_*.xml, enabled by these Soong config variables (as in
+# frameworks/av/services/audiopolicy/audio_policy_config_vendor_1.mk). The
+# rest of the policy, audio_policy_volumes.xml included, is the stock one.
+$(call soong_config_set_bool,frameworks_av,use_aosp_default_volume_tables,true)
+$(call soong_config_set_bool,frameworks_av,use_aosp_r_submix_audio_policy_configuration,true)
 PRODUCT_PACKAGES += \
     android.hardware.audio.service \
     android.hardware.audio@7.0-impl \
@@ -192,8 +194,8 @@ PRODUCT_PACKAGES += \
     android.hardware.soundtrigger@2.3-impl \
     audio.r_submix.default \
     audio.usb.default \
-    default_volume_tables.xml \
-    r_submix_audio_policy_configuration.xml \
+    aosp_default_volume_tables.xml \
+    aosp_r_submix_audio_policy_configuration.xml \
     libbundlewrapper \
     libdownmix \
     libdynproc \
