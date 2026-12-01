@@ -180,6 +180,11 @@ PRODUCT_PACKAGES += \
 # ultrasound proximity sensor (rootdir/etc/init). The audio configuration of
 # the SKU comes from the device (sku_cape on mondrian).
 $(call soong_config_set,android_hardware_audio,run_64bit,true)
+# default_volume_tables.xml and r_submix_audio_policy_configuration.xml, which
+# the audio policy includes, are modules of this Soong namespace on Android 17:
+# without it in PRODUCT_SOONG_NAMESPACES they are not installed.
+PRODUCT_SOONG_NAMESPACES += \
+    frameworks/av/services/audiopolicy/config
 PRODUCT_PACKAGES += \
     android.hardware.audio.service \
     android.hardware.audio@7.0-impl \
