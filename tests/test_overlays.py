@@ -23,6 +23,7 @@ VERIFIED_A17 = {
         config_autoBrightnessBrighteningLightDebounce config_autoBrightnessDarkeningLightDebounce
         config_autoBrightnessLcdBacklightValues config_autoBrightnessLevels config_automatic_brightness_available
         config_carrier_volte_available config_defaultPeakRefreshRate config_defaultRefreshRate
+        config_udfps_sensor_props
         config_default_cellular_usage_setting config_device_volte_available config_device_vt_available
         config_device_wfc_ims_available config_enable_iwlan_handover_policy config_enhanced_iwlan_handover_check
         config_qualified_networks_service_package config_wlan_data_service_package
