@@ -90,6 +90,11 @@ class SepolicyTest(unittest.TestCase):
         self.assertIn("allow hal_vibrator_default input_device:chr_file ioctl;", te)
         self.assertIn("allowxperm hal_vibrator_default input_device:chr_file ioctl { 0x4580 0x4581 };", te)
 
+    def test_qti_daemon_may_watch_its_state_and_open_qrtr(self):
+        te = (ROOT / "sepolicy/vendor/vendor_qti.te").read_text()
+        self.assertIn("allow vendor_qti vendor_data_file:dir { read watch };", te)
+        self.assertIn("allow vendor_qti self:qipcrtr_socket create_socket_perms_no_ioctl;", te)
+
     def test_permissive_only_off_user_builds(self):
         board = "\n".join(l for l in (ROOT / "BoardConfigCommon.mk").read_text().splitlines()
                           if not l.lstrip().startswith("#"))

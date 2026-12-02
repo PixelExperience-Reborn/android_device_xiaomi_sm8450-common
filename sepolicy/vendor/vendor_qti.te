@@ -1,0 +1,5 @@
+# The qti daemon (vendor.dataqti) is denied these on the device (seen in
+# permissive): it reads and watches its state directory and opens a QRTR socket
+# to reach the modem services. It runs in the vendor_qti domain from bringup.te.
+allow vendor_qti vendor_data_file:dir { read watch };
+allow vendor_qti self:qipcrtr_socket create_socket_perms_no_ioctl;
