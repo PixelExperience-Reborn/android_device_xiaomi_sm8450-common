@@ -94,6 +94,9 @@ class VendorInitTest(unittest.TestCase):
             self.assertIn(f"on property:sys.usb.config={config} && property:sys.usb.configfs=1", code)
         self.assertIn("import /vendor/etc/init/hw/init.qcom.usb.rc", self.text["init.qcom.rc"])
         self.assertIn("vendor.usb.use_ffs_mtp=1", (ROOT / "vendor.prop").read_text())
+        # Without rmnet and DPL, QTI and ADPL (started by init.class_main.sh in
+        # the tethered and concurrent data modes) have nothing to serve.
+        self.assertNotIn("persist.vendor.data.mode=", (ROOT / "vendor.prop").read_text())
 
     def test_vendor_dlkm_loading_and_dsp_boot(self):
         for path in ("vendor/etc/init/hw/init.qti.kernel.rc", "vendor/bin/vendor_modprobe.sh",

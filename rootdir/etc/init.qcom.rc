@@ -236,7 +236,8 @@ on property:vendor.media.target_variant=*
     setprop ro.media.xml_variant.codecs_performance ${vendor.media.target_variant}
 
 # Core and main class scripts of the platform: init.class_main.sh starts the
-# radio (vendor.qcrild) and the data services (dataqti, dataadpl).
+# radio (vendor.qcrild); dataqti and dataadpl only with persist.vendor.data.mode,
+# which vendor.prop leaves unset.
 service qcom-c_core-sh /vendor/bin/init.qcom.class_core.sh
     class core
     user root

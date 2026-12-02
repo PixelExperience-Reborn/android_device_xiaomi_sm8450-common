@@ -57,9 +57,11 @@ Telephony привязывает ImsService по `config_ims_mmtel_package` и
 `persist.dbg.{volte,vt,wfc}_avail_ovr=1` показывают переключатели VoLTE, VT и
 Wi-Fi Calling для любого оператора: регистрацию решают модем (MBN оператора) и
 CarrierConfig (`overlay/CarrierConfigResSm8450/res/xml/vendor.xml`, профиль
-Qualcomm в редакции LineageOS). `persist.vendor.cne.feature=1` включает CNE,
-`persist.vendor.data.mode=concurrent` — QTI и ADPL рядом с netmgrd
-(`init.class_main.sh`), как в стоке.
+Qualcomm в редакции LineageOS). `persist.vendor.cne.feature=1` включает CNE.
+`persist.vendor.data.mode` не задан, в отличие от стока: в режиме `concurrent`
+`init.class_main.sh` запускает QTI и ADPL, которые обслуживают USB-функции
+rmnet и DPL, а их в дереве нет (`init.qcom.usb.rc`); без `/dev/rmnet_ctrl` QTI
+завершался каждые 10 секунд и перезапускался.
 
 ## Не входит
 
