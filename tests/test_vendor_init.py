@@ -83,6 +83,12 @@ class VendorInitTest(unittest.TestCase):
         # Device node permissions of the platform (kgsl, adsprpc, qseecom...).
         self.assertIn("vendor/etc/ueventd.rc", self.listed)
 
+    def test_health_rescans_the_chargers_after_boot(self):
+        # pmic_glink can register the usb power supply after the HAL scanned the
+        # chargers; without a rescan Android never sees the charger.
+        rc = (ROOT / "health/android.hardware.health-service.qti.rc").read_text()
+        self.assertIn("on property:sys.boot_completed=1\n    restart vendor.health-default", rc)
+
     def test_usb_gadget_without_diagnostic_functions(self):
         usb = self.text["init.qcom.usb.rc"]
         code = "\n".join(l for l in usb.splitlines() if not l.lstrip().startswith("#"))
