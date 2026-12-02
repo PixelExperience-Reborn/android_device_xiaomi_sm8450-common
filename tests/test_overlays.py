@@ -41,7 +41,8 @@ VERIFIED_A17 = {
         status_bar_height_default status_bar_height_landscape status_bar_height_portrait
     """.split()),
     "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding",
-                             "quick_settings_tiles_stock"},
+                             "quick_settings_tiles_stock", "quick_settings_tiles_default",
+                             "quick_settings_tiles_default_split"},
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
     "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display"},
