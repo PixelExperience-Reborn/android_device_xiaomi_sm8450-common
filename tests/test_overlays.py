@@ -40,7 +40,8 @@ VERIFIED_A17 = {
         rounded_corner_radius rounded_corner_radius_bottom rounded_corner_radius_top skip_restoring_network_selection
         status_bar_height_default status_bar_height_landscape status_bar_height_portrait
     """.split()),
-    "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding"},
+    "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding",
+                             "quick_settings_tiles_stock"},
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
     "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display"},
