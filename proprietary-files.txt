@@ -412,6 +412,7 @@ vendor/lib64/vendor.qti.hardware.dsp@1.0.so|d905b09bdf32c0f1c35015fd2bf3c22f2adc
 # No source exists for the Codec2 HAL. Kernel: msm_video requests vpu20_4v (DT vidc,firmware-name).
 vendor/bin/hw/vendor.qti.media.c2@1.0-service|a9c3d887e5a9da1aa992ebd38f902ab958656aa51ac39ce087acbee3523b2b3a
 vendor/etc/init/vendor.qti.media.c2@1.0-service.rc|00ceea6cca0d19d5b3d228bc4889c56cd9579ff9fa00dd636bc3a08a21509b4b
+vendor/etc/media_cape/video_system_specs.json|6d99ac15e441f8902a6e66229ea1a22689df9297cf53693b3629412f01ca041d
 vendor/etc/media_codecs.xml|ae8837fd7a06d5b2cf49c20f2e76bd2472ed5482878e48dc61d37c3f0d6b6fa4
 vendor/etc/media_codecs_c2_audio.xml|162e613ab80c419a2d40098e14b9d0970333e47a9912240fb1009a8ea6dd2f07
 vendor/etc/media_codecs_cape.xml|9c3565cfddacbdd7b77505b201c87be1428e64e4e11383a22416122584a1efca
