@@ -30,7 +30,7 @@ VERIFIED_A17 = {
         config_dozeAfterScreenOffByDefault config_dozeAlwaysOnDisplayAvailable config_dozeAlwaysOnEnabled
         config_dozeComponent config_enableBurnInProtection config_hotswapCapable config_mainBuiltInDisplayCutout
         config_network_type_tcp_buffers config_num_physical_slots config_powerDecoupleAutoSuspendModeFromDisplay
-        config_screenBrightnessDimFloat config_screenBrightnessDoze config_screenBrightnessSettingDefaultFloat
+        config_screenBrightnessDimFloat config_screenBrightnessDoze config_screenBrightnessDozeFloat config_screenBrightnessSettingDefaultFloat
         config_screenBrightnessSettingMaximumFloat config_screenBrightnessSettingMinimumFloat
         config_setColorTransformAccelerated config_showNavigationBar config_sms_enabled_locking_shift_tables
         config_sms_enabled_single_shift_tables config_stkNoAlphaUsrCnf config_supportAudioSourceUnprocessed
