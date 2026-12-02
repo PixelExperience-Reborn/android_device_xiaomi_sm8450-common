@@ -1,0 +1,7 @@
+# The QTI vibrator HAL drives the qcom-hv-haptics force-feedback input device
+# (/dev/input/event5) with EVIOCSFF (0x4580) and EVIOCRMFF (0x4581) to upload
+# and erase haptic effects. Seen as avc denials (permissive) on the device;
+# under enforcing SELinux they would block effect playback (keyboard, gestures,
+# ringtone patterns).
+allow hal_vibrator_default input_device:chr_file ioctl;
+allowxperm hal_vibrator_default input_device:chr_file ioctl { 0x4580 0x4581 };

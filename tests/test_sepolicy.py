@@ -85,6 +85,11 @@ class SepolicyTest(unittest.TestCase):
         self.assertIn("type firmware_file, file_type, contextmount_type, vendor_file_type;", te)
         self.assertIn("type bt_firmware_file, file_type, contextmount_type, vendor_file_type;", te)
 
+    def test_vibrator_hal_may_upload_haptic_effects(self):
+        te = (ROOT / "sepolicy/vendor/hal_vibrator_default.te").read_text()
+        self.assertIn("allow hal_vibrator_default input_device:chr_file ioctl;", te)
+        self.assertIn("allowxperm hal_vibrator_default input_device:chr_file ioctl { 0x4580 0x4581 };", te)
+
     def test_permissive_only_off_user_builds(self):
         board = "\n".join(l for l in (ROOT / "BoardConfigCommon.mk").read_text().splitlines()
                           if not l.lstrip().startswith("#"))
