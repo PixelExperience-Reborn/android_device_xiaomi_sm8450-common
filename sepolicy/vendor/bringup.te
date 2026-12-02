@@ -153,6 +153,7 @@ type bt_firmware_file, file_type, contextmount_type, vendor_file_type;
 allow bt_firmware_file self:filesystem associate;
 type vendor_qmcs_file, file_type;
 allow vendor_qmcs_file self:filesystem associate;
+type vendor_hal_fingerprint_hwservice_xiaomi, hwservice_manager_type;
 type vendor_hal_imsrcsd_hwservice, hwservice_manager_type;
 type vendor_hal_display_color_hwservice, hwservice_manager_type;
 type vendor_hal_display_config_hwservice, hwservice_manager_type;

@@ -32,6 +32,7 @@ DEVICE = sibling("mondrian", "android_device_xiaomi_mondrian")
 # android-17.0.0_r1) for the AOSP packages declared here:
 # (format, package, interface) -> (version ranges, instances; "~" = regex).
 LEVEL7 = [
+    ("hidl", "android.hardware.biometrics.fingerprint", "IBiometricsFingerprint", ["2.1-3"], ["default"]),
     ("hidl", "android.hardware.bluetooth", "IBluetoothHci", ["1.0-1"], ["default"]),
     ("hidl", "android.hardware.boot", "IBootControl", ["1.2"], ["default"]),
     ("hidl", "android.hardware.drm", "ICryptoFactory", ["1.3-4"], ["~.*"]),
@@ -80,9 +81,14 @@ ALLOCATOR = ["vendor/bin/hw/vendor.qti.hardware.display.allocator-service"]
 MAPPER = ["vendor/lib/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so",
           "vendor/lib64/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so"]
 BT = ["vendor/bin/hw/android.hardware.bluetooth@1.0-service-qti"]
+FINGERPRINT = ["vendor/bin/hw/mfp-daemon", "vendor/lib64/hw/fingerprint.goodix_fod.so",
+               "vendor/lib64/libgf_hal.so"]
 KEYMINT = ["vendor/bin/hw/android.hardware.security.keymint-service-qti"]
 # Declared package -> files of its server in the proprietary lists.
 SERVERS = {
+    "android.hardware.biometrics.fingerprint": FINGERPRINT,
+    "com.fingerprints.extension": FINGERPRINT,
+    "vendor.xiaomi.hardware.fingerprintextension": FINGERPRINT,
     "android.hardware.bluetooth": BT + ["vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so"],
     "vendor.qti.hardware.btconfigstore": BT + ["vendor/lib64/hw/vendor.qti.hardware.btconfigstore@2.0-impl.so"],
     "android.hardware.drm": ["vendor/bin/hw/android.hardware.drm@1.4-service.widevine"],
@@ -181,8 +187,8 @@ NOT_DECLARED = [
     ("hidl", r"android\.hardware\.(boot|sensors)"),
     ("aidl", r"android\.hardware\.power"), ("aidl", r"android\.hardware\.vibrator"),
     ("hidl", r"android\.hardware\.(dumpstate|media\.omx|atrace|keymaster)"),
-    ("hidl", r"android\.hardware\.biometrics\.fingerprint"),
-    (None, r"vendor\.(xiaomi|dolby|nxp)\..*"), (None, r"com\.(fingerprints|dsi)\..*"),
+    (None, r"vendor\.(dolby|nxp)\..*"), (None, r"vendor\.xiaomi\.(?!hardware\.fingerprintextension$).*"),
+    (None, r"com\.dsi\..*"),
     (None, r"vendor\.qti\.hardware\.(eid|qccvndhal|wifidisplaysession|fm|bluetooth_sar|soter|tui_comm|vpp|qxr)"),
 ]
 
