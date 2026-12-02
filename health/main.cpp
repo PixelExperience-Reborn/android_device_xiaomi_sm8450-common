@@ -100,6 +100,26 @@ static int read_soc_id(void)
 }
 
 /*
+ * PixelExperience-Reborn: the USB power supply of the same driver is registered
+ * after the battery. BatteryMonitor builds its list of chargers once, so a
+ * supply that is not there yet is never reported: dumpsys battery then shows
+ * "USB powered: false" while the phone charges, and the status bar shows no
+ * charging icon. Wait (up to 10 s) for usb/online as well. Not fatal: a device
+ * without it just continues.
+ */
+static void wait_for_usb_psy(void)
+{
+    for (int i = 0; i < RETRY_COUNT; i++) {
+        if (access("/sys/class/power_supply/usb/online", R_OK) == 0) {
+            KLOG_INFO(LOG_TAG, "usb power supply found after %d retries\n", i);
+            return;
+        }
+        usleep(100000);
+    }
+    KLOG_WARNING(LOG_TAG, "usb power supply not found, charger may not be reported\n");
+}
+
+/*
  * The battery power supply of the Qualcomm charger driver (pmic_glink) is
  * registered only when the ADSP is up, which is after init starts the HAL
  * class. BatteryMonitor scans for batteries once, at construction, so wait
@@ -156,6 +176,7 @@ retry:
             if(ret >= 0) {
                 KLOG_INFO(LOG_TAG, "Read Batt Capacity after %d retries ret : %d\n", RETRY_COUNT - retries, ret);
                 close(fd);
+                wait_for_usb_psy();
                 return;
             }
 
