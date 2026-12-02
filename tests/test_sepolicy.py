@@ -31,9 +31,9 @@ AOSP = re.compile(r"^(hal_\w+_default_exec|hal_\w+_hwservice|rild_exec|tee_exec|
 
 def declared():
     types = set()
+    # The generated bringup.te and any hand-written .te next to it.
     for tree in TREES:
-        te = tree / "sepolicy/vendor/bringup.te"
-        if te.exists():
+        for te in sorted((tree / "sepolicy/vendor").glob("*.te")):
             types |= set(re.findall(r"(?m)^type ([\w-]+)", te.read_text()))
     return types
 
