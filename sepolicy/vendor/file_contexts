@@ -63,3 +63,6 @@
 /vendor/bin/ssr_setup           u:object_r:vendor_ssr_setup_exec:s0
 /vendor/bin/tftp_server         u:object_r:vendor_rfs_access_exec:s0
 /vendor/bin/time_daemon         u:object_r:vendor_time_daemon_exec:s0
+
+# GPU: the device node of the Adreno driver, as the stock vendor_file_contexts labels it
+/dev/kgsl-3d0                                   u:object_r:gpu_device:s0
