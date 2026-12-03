@@ -65,6 +65,22 @@ class SepolicyTest(unittest.TestCase):
         for rule in rules:
             self.assertRegex(rule, r"^allow (\w+) self:filesystem associate;$")
 
+    def test_dpm_daemons_have_domains_and_their_hals_contexts(self):
+        te = (ROOT / "sepolicy/vendor/bringup.te").read_text()
+        fc = (ROOT / "sepolicy/vendor/file_contexts").read_text()
+        hw = (ROOT / "sepolicy/vendor/hwservice_contexts").read_text()
+        for domain in ("vendor_dpmd_vndr", "vendor_hal_dpmQmiMgr"):
+            self.assertIn(f"init_daemon_domain({domain})", te)
+        self.assertRegex(fc, r"(?m)^/vendor/bin/vendor\.dpmd\s+u:object_r:vendor_dpmd_vndr_exec:s0$")
+        self.assertRegex(fc, r"(?m)^\S*/bin/dpmQmiMgr\s+u:object_r:vendor_hal_dpmQmiMgr_exec:s0$")
+        self.assertIn("com.qualcomm.qti.dpm.api::IdpmQmi u:object_r:vendor_hal_dpmqmi_hwservice:s0", hw)
+        self.assertIn("vendor.qti.hardware.dpmservice::IDpmService u:object_r:vendor_hal_dpmapi_hwservice:s0", hw)
+
+    def test_gpu_node_has_the_stock_label_outside_the_generated_files(self):
+        # Hand-written: tools/gen_bringup_sepolicy.py rewrites sepolicy/vendor.
+        fc = (ROOT / "sepolicy/source/file_contexts").read_text()
+        self.assertRegex(fc, r"(?m)^/dev/kgsl-3d0\s+u:object_r:gpu_device:s0$")
+
     def test_mount_contexts_are_declared(self):
         # context= with an undeclared type fails the mount with EINVAL, even permissive.
         aosp = {"oemfs", "app_fusefs"}

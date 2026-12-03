@@ -921,8 +921,7 @@ vendor/lib64/vendor.qti.esepowermanager@1.1.so|b1dcd16a17c6a59bf59fdd69e7b2064c3
 vendor/lib64/vendor.xiaomi.hardware.mtdservice@1.0.so|f4708c97b2bb08fb00f6c95de0b3ba7ca44306c52fe43785b68bd410ccbb8788
 
 # === Data: IPA (ipacm, tethering offload), ADPL, QTI, data and netmgr configuration ===
-# CNE has its own section. DPM is not listed: dpmd and tcmd are system_ext services whose
-# SELinux domains this build does not define; CNE, IMS and IWLAN do not use it.
+# CNE and DPM have their own sections.
 # ipa_fws.rc triggers the IPA firmware load (/dev/ipa) the modem data path needs.
 vendor/bin/adpl|ff22997adaadd3bf2bd0a1c784198a13a45871b13a7c82707825550364a94954
 vendor/bin/ipacm|37c8733f26ff836d0b2c401664463c57fef10215ef850c0e261de9c3cb8212e2
@@ -938,6 +937,32 @@ vendor/etc/init/ipacm.rc|38aaba79d3598e7cde5d8a8c5296f4374c36ef281874d5672952321
 vendor/lib64/libipanat.so|3358a6aeda8a0a4d9eb2989b1c06b8f8e0b620489f0f1946389949a05b96fd4b
 vendor/lib64/liboffloadhal.so|a386e0bf4b6c2960d25d82f6da71881dd3fa17294bcb5abe18d4d8a8370284fb
 vendor/lib64/libqcmaputils.so|6a3ed2084913cb74107d436d21f4a03f141e91ef7dd9e1db867eac30703cdc85
+
+# === DPM: data power management (fast dormancy of the modem data connection) ===
+# No source exists. vendor.dpmd (persist.vendor.dpm.vndr.feature, vendor.prop) asks the modem
+# through dpmQmiMgr (QMI) to release the radio connection after the idle times of
+# vendor.dpm.conf: 3 s with the screen off, 15 s with it on. dpmserviceapp (platform key,
+# phone user) tells it the screen, tethering and default data network over
+# vendor.qti.hardware.dpmservice. Not the system_ext dpmd/tcmd of persist.vendor.dpm.feature.
+# vendor.libdpmframework.so imports a libhidlbase symbol of Android 12 (compat/libhidlbase_shim).
+system_ext/etc/permissions/com.qti.dpmframework.xml|f0f06e0ffbe31064be2639ca338f0f944df96835e934ba60778a62d6ef9142c9
+system_ext/etc/permissions/dpmapi.xml|0bf8828848835c7dc65a3566ecfa65177c9ec61fcaaec0a03e964bcb435225dc
+system_ext/framework/com.qti.dpmframework.jar|c3a60df59f0843ee3ddd0eda92b706f8d615074eeefc580253f3876353e17b3e
+system_ext/framework/dpmapi.jar|e01f7817d2d7f96e02546cf88e169e185234a30288fe0aed1a38cd9efe6cf953
+system_ext/priv-app/dpmserviceapp/dpmserviceapp.apk|b96ce0ed9d9ea1ae3010ff3cb6f7052edb9b316518f319ae116a250ffad55b16
+vendor/bin/dpmQmiMgr|717b795d987711bc15d23d5bbc21827b261bb115194ae35bf642c9895e169833
+vendor/bin/vendor.dpmd|3e952c9e4c9d62da175cf444df98f9dc7b49b5ced5cc5879a0d8a405ea0f08a2
+vendor/etc/dpm_vndr/vendor.dpm.conf|90beaacd37baf2c23f10083c5a99451be9db4ad7602aa2872d0d075b8f5c81ff
+vendor/etc/init/dpmQmiMgr.rc|0978e04187ab9e185da93f15e7e7ce876180767d2605f94b4870d4cbc9091c2a
+vendor/etc/init/vendor.dpmd.rc|aec9bdfb1184dddbfcb09aea11bb1ebd459d16844f286f7ac01ea1fbf0b83df0
+vendor/lib64/com.qualcomm.qti.dpm.api@1.0.so|1d987e5026c30a8d21c0e78394d1a45588d6c17cd85c363476ca1dc256d57342
+vendor/lib64/libdpmqmihal.so|9daf3a195147a4b7b86b8be4d4eac709b34ff3a78afedf5ec5fe4fb579e530a5
+vendor/lib64/vendor.libdpmctmgr.so|140820bb9ab1ca2bcd51f334a935145fd4369a454a726c39b945161aaadbccfe
+vendor/lib64/vendor.libdpmfdmgr.so|d63a9e57e6abefa2b86a6410e467e2be5b54e5b8a4f3144491912faff27b0109
+vendor/lib64/vendor.libdpmframework.so|86af5e7eeb7b43e0bafc0b0609ed0b8607568212df2736d3befd0d93be3d1cb3
+vendor/lib64/vendor.libdpmtcm.so|279619501b8e98afca11414a5ab8f078b345b9af1194828114a893aae6ce6520
+vendor/lib64/vendor.qti.hardware.dpmservice@1.0.so|3789be530205785ebbe32bc8a01eb7bdb2ae27c83744254271cedf646c350a24
+vendor/lib64/vendor.qti.hardware.dpmservice@1.1.so|5b661e7a89f860a257abcb28b3801165f8a4be13c179794214631c2920563a23
 
 # === Kernel at boot: vendor_dlkm modules, DSP boot, scheduler and memory tuning ===
 # vendor_modprobe.sh loads the vendor_dlkm modules (display, touch, WLAN, camera, audio)

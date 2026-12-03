@@ -84,7 +84,7 @@ class PrebuiltHidlInterfacesTest(unittest.TestCase):
         for path in sorted(f for f in files if f.endswith(".rc")):
             for line in (STOCK / path).read_text(errors="ignore").splitlines():
                 m = re.match(r"\s*interface\s+([\w.]+@\d+\.\d+::\w+)", line)
-                if m and m[1].startswith("vendor."):
+                if m and m[1].startswith(("vendor.", "com.")):
                     self.assertIn(m[1], declared, path)
 
 

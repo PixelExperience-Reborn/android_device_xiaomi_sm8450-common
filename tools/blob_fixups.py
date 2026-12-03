@@ -373,6 +373,9 @@ FIXUPS = {
     # libprocessgroup_shim (compat/) exports it.
     "vendor/lib64/libcamxcommonutils.so": [("add_needed", ["libprocessgroup_shim.so"])],
     "vendor/lib64/hw/com.qti.chi.override.so": [("add_needed", ["libprocessgroup_shim.so"])],
+    # DPM: hardware::Parcel::setData(const uint8_t*, size_t) left libhidlbase
+    # after Android 12; libhidlbase_shim (compat/) exports it.
+    "vendor/lib64/vendor.libdpmframework.so": [("add_needed", ["libhidlbase_shim.so"])],
     # Camera: libnativewindow is unversioned for the vendor on Android 17.
     **{f"vendor/lib64/{lib}": [("unversion_imports", "LIBNATIVEWINDOW")]
        for lib in ("libMiVideoFilter.so", "libTrueSight.so", "libalLDC.so", "libalhLDC.so")},

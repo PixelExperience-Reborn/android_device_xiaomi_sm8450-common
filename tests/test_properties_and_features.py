@@ -5,11 +5,15 @@ odm/etc/build.prop, keeping only what the shipped components and AOSP read.
 These tests keep out what the Android 17 build system generates and what
 only MIUI reads, and check the Android 17 GRF and feature wiring.
 """
+import os
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# The extracted stock OS3.0.8.0 partitions (optional): MONDRIAN_STOCK_FS.
+STOCK = next((p for p in (Path(os.environ.get("MONDRIAN_STOCK_FS", "/nonexistent")), Path("/home/user/fw/fs"))
+              if (p / "vendor").is_dir()), None)
 
 # Values the Android 17 build system generates for vendor/odm: setting them
 # again would conflict with the generated build.prop.
@@ -23,7 +27,7 @@ MIUI_ONLY = re.compile(
     r"(millet|beluga|mi_sf|dolby|karaoke|tencent|youme|richtap|^sys\.haptic|aiasst"
     r"|dc_backlight|^sys\.displayfeature|^ro\.vendor\.displayfeature|^persist\.sys\.miui"
     r"|^ro\.miui|^ro\.rom\.zone|^ro\.gfx\.driver|^vendor\.media\.vpp|^ro\.hardware\.camera$"
-    r"|^persist\.vendor\.(night\.charge|domain\.charge|dpm\.))", re.I)
+    r"|^persist\.vendor\.(night\.charge|domain\.charge))", re.I)
 REQUIRED = {
     "ro.hardware.egl": "adreno",
     "ro.hardware.vulkan": "adreno",
@@ -73,6 +77,26 @@ class PropertiesTest(unittest.TestCase):
         # the first one the data SIM instead of leaving data off on both.
         overlay = (ROOT / "overlay/FrameworksResSm8450/res/values/config.xml").read_text()
         self.assertRegex(overlay, r'<bool name="config_voice_data_sms_auto_fallback">true</bool>')
+
+    def test_dpm_is_the_vendor_daemon_with_the_stock_values(self):
+        # vendor.dpmd and dpmQmiMgr start on these properties (stock .rc files);
+        # dpmserviceapp serves the vendor daemon when vndr.feature is not 0.
+        # persist.vendor.dpm.feature would start the system_ext dpmd instead.
+        stock = {}
+        build_prop = STOCK / "vendor/build.prop" if STOCK else None
+        if build_prop and build_prop.is_file():
+            for line in build_prop.read_text().splitlines():
+                key, sep, value = line.partition("=")
+                if sep and key.startswith("persist.vendor.dpm."):
+                    stock[key] = value
+        dpm = {k: v for k, v in self.vendor.items() if k.startswith("persist.vendor.dpm.")}
+        self.assertEqual(dpm, {
+            "persist.vendor.dpm.vndr.feature": "1",
+            "persist.vendor.dpm.vndr.halservice.enable": "1",
+            "persist.vendor.dpm.vndr.idletimer.mode": "default",
+        })
+        if stock:
+            self.assertEqual(dpm, stock)
 
     def test_vendor_and_odm_do_not_overlap(self):
         self.assertFalse(set(self.vendor) & set(self.odm))

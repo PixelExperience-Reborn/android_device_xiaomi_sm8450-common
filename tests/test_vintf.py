@@ -163,6 +163,9 @@ SERVERS = {
     "vendor.qti.hardware.data.latency": ["vendor/bin/cnd", "vendor/lib64/vendor.qti.hardware.data.latency@1.0.so"],
     "vendor.qti.hardware.mwqemadapter": ["vendor/bin/cnd", "vendor/lib64/vendor.qti.hardware.mwqemadapter@1.0.so"],
     "vendor.qti.hardware.cacert": ["vendor/app/CACertService/CACertService.apk"],
+    # DPM: dpmQmiMgr (QMI to the modem) serves vendor.dpmd, which serves dpmserviceapp.
+    "com.qualcomm.qti.dpm.api": ["vendor/bin/dpmQmiMgr", "vendor/lib64/libdpmqmihal.so"],
+    "vendor.qti.hardware.dpmservice": ["vendor/bin/vendor.dpmd", "vendor/lib64/vendor.libdpmframework.so"],
     "vendor.qti.hardware.data.connectionfactory": QCRIL + ["vendor/lib64/libqcrildataaidl.so"],
     "vendor.qti.hardware.radio.internal.deviceinfo": QCRIL + ["vendor/lib64/deviceInfoServiceModuleNr.so"],
     # Served by the AOSP audio service (BUILT) with the stock modules.

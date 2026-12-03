@@ -7,13 +7,20 @@ soong_namespace {
 }
 
 // Android 12 symbols that stock blobs import and Android 17 exports with
-// another signature or linkage. tools/blob_fixups.py adds these libraries
-// to the DT_NEEDED of the blobs (FIXUPS).
+// another signature or linkage, or no longer exports. tools/blob_fixups.py
+// adds these libraries to the DT_NEEDED of the blobs (FIXUPS).
 cc_library_shared {
     name: "libprocessgroup_shim",
     vendor: true,
     srcs: ["compat/libprocessgroup_shim.cpp"],
     shared_libs: ["libprocessgroup"],
+}
+
+cc_library_shared {
+    name: "libhidlbase_shim",
+    vendor: true,
+    srcs: ["compat/libhidlbase_shim.cpp"],
+    shared_libs: ["libhidlbase"],
 }
 
 // Android 12 builds of C++ libraries whose layout changed by Android 17, for
@@ -66,6 +73,7 @@ cc_library_shared {
 prebuilt_hidl_interfaces {
     name: "hidl_interfaces_sm8450_stock",
     interfaces: [
+        "com.qualcomm.qti.dpm.api@1.0::IdpmQmi",
         "vendor.display.color@1.0::IDisplayColor",
         "vendor.display.color@1.1::IDisplayColor",
         "vendor.display.color@1.2::IDisplayColor",

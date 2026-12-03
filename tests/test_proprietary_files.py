@@ -28,8 +28,9 @@ payload = load("ota_payload")
 # Services, engines and platform files that are deliberately not taken from the OTA.
 FORBIDDEN = [
     r"libmialgoengine\.so$", r"/com\.xiaomi\.plugin\.", r"campostproc", r"/camera\.xiaomi\.so$",
-    # DPM: dpmd and tcmd are system_ext services whose SELinux domains are not defined yet.
-    r"/bin/[^/]*dpm", r"/bin/tcmd$", r"dpmframework", r"soter", r"mlipay", r"trustedui",
+    # DPM: the system_ext dpmd/tcmd daemons (persist.vendor.dpm.feature) and their libraries;
+    # this build runs the vendor DPM (vendor.dpmd, dpmQmiMgr).
+    r"^system_ext/bin/", r"^system_ext/(etc/dpm|lib64/[^/]*dpm)", r"soter", r"mlipay", r"trustedui",
     r"tui_comm", r"wfd", r"vppservice|/libvpp|/rfsa/adsp/libVpp", r"dolby", r"/bin/hw/vendor\.xiaomi\.",
     r"vendor\.qti\.hardware\.factory", r"diag-router|diag_mdlog", r"ATFWD", r"qvr", r"sxr",
     r"^vendor/etc/vintf/", r"/init\.(qcom|target)\.rc$",

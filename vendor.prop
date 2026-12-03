@@ -229,6 +229,12 @@ telephony.lteOnCdmaDevice=1
 # rmnet and DPL USB functions this tree leaves out (init.qcom.usb.rc), and QTI,
 # without /dev/rmnet_ctrl, exited every 10 seconds and was restarted.
 persist.vendor.cne.feature=1
+# DPM: vendor.dpmd and dpmQmiMgr start on these (their stock .rc files); feature 1
+# is fast dormancy only (bit 8, TCM, off as on stock). dpmserviceapp serves the
+# vendor daemon when vndr.feature is not 0.
+persist.vendor.dpm.vndr.feature=1
+persist.vendor.dpm.vndr.halservice.enable=1
+persist.vendor.dpm.vndr.idletimer.mode=default
 # Mobile data in the setup wizard. Until setup is finished (DEVICE_PROVISIONED
 # is 0) the Android 17 DataSettingsManager enables mobile data only if
 # DEVICE_PROVISIONING_MOBILE_DATA_ENABLED is set, whose default is this

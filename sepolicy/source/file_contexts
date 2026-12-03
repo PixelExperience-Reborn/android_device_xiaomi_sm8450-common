@@ -1,5 +1,6 @@
-# Services built from source in this tree (not in the stock policy, which
-# tools/gen_bringup_sepolicy.py turns into sepolicy/vendor).
+# Written by hand: services built from source in this tree (not in the stock
+# policy, which tools/gen_bringup_sepolicy.py turns into sepolicy/vendor), and
+# stock labels of device nodes, which the generator does not take.
 
 # Qualcomm AIDL boot control (hardware/qcom-caf/bootctrl). Its recovery
 # variant runs with seclabel hal_bootctl_default from its own rc.
@@ -14,3 +15,7 @@
 
 # Qualcomm vibrator AIDL service (vendor/qcom/opensource/vibrator).
 /(vendor|system/vendor)/bin/hw/vendor\.qti\.hardware\.vibrator\.service    u:object_r:hal_vibrator_default_exec:s0
+
+# GPU: the device node of the Adreno driver, as the stock vendor_file_contexts
+# labels it (gpu_device, which the platform policy lets apps use).
+/dev/kgsl-3d0                                   u:object_r:gpu_device:s0
