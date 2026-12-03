@@ -109,6 +109,10 @@ def check_tree(case, root, partition, mk, min_priority, max_priority):
             case.assertRegex(bp, rf'runtime_resource_overlay \{{\s+name: "{name}",\s+{partition}: true,\s+\}}')
             case.assertIn(name, listed, f"{name} is not in PRODUCT_PACKAGES of {mk.name}")
             case.assertEqual(attrs.get("isStatic"), "true")
+            if attrs["targetPackage"] == "com.android.wifi.resources":
+                # ServiceWifiResources declares its overlayable as "WifiCustomization": without
+                # targetName idmap2 maps no resource and the overlay is never applied
+                case.assertEqual(attrs.get("targetName"), "WifiCustomization")
             case.assertTrue(min_priority <= int(attrs["priority"]) <= max_priority, attrs["priority"])
             case.assertNotIn(attrs["package"], seen_packages)
             seen_packages.add(attrs["package"])
