@@ -48,7 +48,8 @@ VERIFIED_A17 = {
     "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
     "com.android.wifi.resources": set("""
-        config_wifiAllowMultipleNetworksOnSameAwareNdi config_wifiApplicationCentricQosPolicyFeatureEnabled
+        config_wifi5ghzSupport config_wifi6ghzSupport config_wifiAllowMultipleNetworksOnSameAwareNdi
+        config_wifiApplicationCentricQosPolicyFeatureEnabled
         config_wifiCharsetsForSsidTranslation config_wifiDelayDisconnectOnImsLostMs
         config_wifiDisableReasonByWrongPasswordThreshold config_wifiDriverSupportedNl80211RegChangedEvent
         config_wifiEnablePartialInitialScan config_wifiForcedSoftApRestartWhenCountryCodeChanged
@@ -65,8 +66,10 @@ VERIFIED_A17 = {
     """.split()),
 }
 # Stock names Android 17 removed or renamed: they must not come back.
-GONE_IN_A17 = {"config_dozeAfterScreenOff", "config_globallyDisabledComponents", "config_wifi5ghzSupport",
-               "config_wifi6ghzSupport", "config_ntpServer", "config_bluetooth_le_peripheral_mode_supported",
+# (config_wifi5ghzSupport and config_wifi6ghzSupport are not here: android-17.0.0_r1 still
+# defines and uses them, false by default, and the SoftAP channel lists need them.)
+GONE_IN_A17 = {"config_dozeAfterScreenOff", "config_globallyDisabledComponents", "config_ntpServer",
+               "config_bluetooth_le_peripheral_mode_supported",
                "config_lockscreenAntiFalsingClassifierEnabled", "config_gesture_settings_enabled"}
 # Not set yet: the color modes (their IDs need the device) and the stock nits
 # curve (no nits-to-backlight map), see docs/OVERLAYS.md.
@@ -165,6 +168,17 @@ class OverlayTest(unittest.TestCase):
         root = ET.parse(ROOT / "overlay/WifiResSm8450/res/values/config.xml").getroot()
         charsets = root.find("string-array[@name='config_wifiCharsetsForSsidTranslation']")
         self.assertEqual([i.text for i in charsets], ["zh,GBK"])
+
+    def test_wifi_5_and_6_ghz_bands_are_supported(self):
+        # ApConfigUtil.isSoftApBandSupported (android-17.0.0_r1) needs the band flag and the SoftAP
+        # flag: with config_wifi5ghzSupport false (the default) the SoftAP channel list of 5 GHz
+        # stays empty. The stock WifiResTarget_spf sets both band flags and the 6 GHz SoftAP one;
+        # the 5 GHz SoftAP flag is true by default and must stay so.
+        root = ET.parse(ROOT / "overlay/WifiResSm8450/res/values/config.xml").getroot()
+        bools = {e.get("name"): e.text for e in root.findall("bool")}
+        for name in ("config_wifi5ghzSupport", "config_wifi6ghzSupport", "config_wifiSoftap6ghzSupported"):
+            self.assertEqual(bools.get(name), "true", name)
+        self.assertNotEqual(bools.get("config_wifiSoftap5ghzSupported"), "false")
 
 
 if __name__ == "__main__":

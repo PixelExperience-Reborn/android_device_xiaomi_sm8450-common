@@ -11,7 +11,7 @@ Android 17 настраивает устройство через ресурсы
 | `SettingsResSm8450` | vendor | Settings | время ручного поиска сети модемом |
 | `TelephonyResSm8450` | vendor | Phone | ImsService MMTEL `org.codeaurora.ims` и RCS `vendor.qti.imsrcs` (docs/IMS.md) |
 | `CarrierConfigResSm8450` | vendor | CarrierConfig | `vendor.xml`: параметры операторов для IMS Qualcomm (редакция LineageOS) |
-| `WifiResSm8450` | vendor | Wi-Fi | возможности QCA6490 и SoftAP (Wi-Fi 6/6E, WPA3, OWE, ACS), MAC-рандомизация, китайские SSID (GBK) |
+| `WifiResSm8450` | vendor | Wi-Fi | диапазоны 5 и 6 ГГц (`config_wifi5ghzSupport`/`6ghz`: без них списки каналов SoftAP пусты), возможности QCA6490 и SoftAP (Wi-Fi 6/6E, WPA3, OWE, ACS), MAC-рандомизация, китайские SSID (GBK) |
 | `FrameworksResMondrian` | odm | `android` | яркость, кривая автояркости, 120 Гц, защита OLED от выгорания, 2 SIM, вырез камеры, скругления, статус-бар, профиль питания (Redmi K60, 5500 мА·ч) |
 | `FrameworksResMondrianGlobal` | odm | `android` | профиль питания POCO F5 Pro (5160 мА·ч), при `ro.boot.hwc=GL` |
 | `SystemUIResMondrian` | odm | SystemUI | отступ значков статус-бара от скруглений |
@@ -61,7 +61,7 @@ Android 17 настраивает устройство через ресурсы
 | Цветовые режимы (`config_availableColorModes`) | номера режимов QDCM панели в AOSP можно узнать только на устройстве (`dumpsys SurfaceFlinger`); до этого режим AOSP Natural (sRGB) |
 | UDFPS (положение сенсора, doze по отпечатку) | HAL отпечатка ещё не собран |
 | NFC (`config_skuSupportsSecureNfc`) | HAL NFC ещё не собран |
-| Ключи, удалённые в Android 17 | `config_wifi5ghzSupport`/`6ghz` (теперь их сообщает HAL), `config_globallyDisabledComponents` (не AOSP), `config_ntpServer` (теперь `config_ntpServers`) и другие — тест не даёт им вернуться |
+| Ключи, удалённые в Android 17 | `config_globallyDisabledComponents` (не AOSP), `config_ntpServer` (теперь `config_ntpServers`) и другие — тест не даёт им вернуться |
 
 ## Проверить на устройстве
 
