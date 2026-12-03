@@ -10,10 +10,14 @@
 #   /metadata/pe_bootlog/last_kmsg.txt   kernel log of the previous boot
 #                                        (pstore console-ramoops-0; a warm
 #                                        reboot keeps it)
-#   /metadata/pe_bootlog/logcat.txt*     logcat -b all of this boot, rotated:
-#                                        at most 4 files of 512 KiB (/metadata is 16 MiB)
+#   /metadata/pe_bootlog/logcat.txt*     logcat -b all of this boot until it
+#                                        completes, rotated: at most 4 files
+#                                        of 512 KiB (/metadata is 16 MiB)
 #
-# logd starts on init, so logcat can read from post-fs on.
+# logd starts on init, so logcat can read from post-fs on. Once the boot has
+# completed the log stays in logd and in bugreports: logcat stops writing to
+# /metadata, so the CPU and the UFS can idle and the battery is not drained
+# by a reader that wakes up for every log line.
 
 on post-fs
     mkdir /metadata/pe_bootlog 0770 root log
@@ -27,3 +31,6 @@ service pe_bootlog /system/bin/logcat -b all -v threadtime -f /metadata/pe_bootl
     seclabel u:r:su:s0
     disabled
     oneshot
+
+on property:sys.boot_completed=1
+    stop pe_bootlog

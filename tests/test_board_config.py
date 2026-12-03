@@ -203,6 +203,12 @@ class BringupDiagnosticsTest(unittest.TestCase):
         self.assertLessEqual(size_kib * (files + 1), 2048)
         self.assertIn("    disabled\n", rc)
 
+    def test_boot_log_stops_once_the_boot_has_completed(self):
+        # A logcat that keeps reading every buffer and writing to /metadata wakes the
+        # CPU for each log line and keeps the UFS busy for the whole uptime.
+        rc = (ROOT / "rootdir/etc/init/debug/pe_bootlog.rc").read_text()
+        self.assertIn("on property:sys.boot_completed=1\n    stop pe_bootlog\n", rc)
+
 
 class BootJarsTest(unittest.TestCase):
     def test_boot_jars_are_not_in_this_namespace(self):
