@@ -10,7 +10,7 @@
          flag of the band; the band flags are false by default, which left the SoftAP channel
          lists of 5 and 6 GHz empty (hotspot on 2.4 GHz only). The stock WifiResTarget_spf
          sets both. The channels still come from the driver: a country whose regdomain has
-         no 6 GHz channels gets no 6 GHz hotspot. -->
+         no 6 GHz channels gets no 6 GHz hotspot (see wificountry/, WifiCountryOverride). -->
     <bool name="config_wifi5ghzSupport">true</bool>
     <bool name="config_wifi6ghzSupport">true</bool>
     <bool name="config_wifiAllowMultipleNetworksOnSameAwareNdi">true</bool>

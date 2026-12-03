@@ -1,0 +1,19 @@
+//
+// SPDX-FileCopyrightText: PixelExperience-Reborn
+// SPDX-License-Identifier: Apache-2.0
+//
+// Forces the Wi-Fi country to US at every boot, so the QCA6490 driver offers its 6 GHz
+// channels: with a Chilean SIM the country comes from telephony (CL), which has no 6 GHz
+// channels in the driver, and only an override beats the telephony country
+// (WifiCountryCode.pickCountryCode). WifiManager.setOverrideCountryCode is a system API
+// that needs MANAGE_WIFI_COUNTRY_CODE, a signature permission, hence the platform key
+// An init exec of cmd wifi force-country-code does not work: init refuses to run a system
+// binary without a domain transition, even in permissive mode
+android_app {
+    name: "WifiCountryOverride",
+    srcs: ["src/**/*.java"],
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
+    certificate: "platform",
+    system_ext_specific: true,
+}

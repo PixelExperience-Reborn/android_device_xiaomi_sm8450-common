@@ -67,6 +67,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     vndservicemanager
 
+# Wi-Fi country US at every boot, so the QCA6490 driver offers 6 GHz (wificountry/).
+PRODUCT_PACKAGES += \
+    WifiCountryOverride
+
 # Wi-Fi supplicant and SoftAP, AIDL (BoardConfigCommon.mk selects the driver).
 PRODUCT_PACKAGES += \
     hostapd \

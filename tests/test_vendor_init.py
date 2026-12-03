@@ -89,6 +89,12 @@ class VendorInitTest(unittest.TestCase):
         rc = (ROOT / "health/android.hardware.health-service.qti.rc").read_text()
         self.assertIn("on property:sys.boot_completed=1\n    restart vendor.health-default", rc)
 
+    def test_wifi_country_is_not_forced_from_init(self):
+        # init refuses exec of a system binary without a domain transition, even permissive:
+        # the 6 GHz country is set by the WifiCountryOverride app (tests/test_wifi_country.py)
+        for name, rc in self.text.items():
+            self.assertNotIn("force-country-code", rc, name)
+
     def test_usb_gadget_without_diagnostic_functions(self):
         usb = self.text["init.qcom.usb.rc"]
         code = "\n".join(l for l in usb.splitlines() if not l.lstrip().startswith("#"))
