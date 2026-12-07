@@ -83,11 +83,19 @@ class VendorInitTest(unittest.TestCase):
         # Device node permissions of the platform (kgsl, adsprpc, qseecom...).
         self.assertIn("vendor/etc/ueventd.rc", self.listed)
 
-    def test_health_rescans_the_chargers_after_boot(self):
-        # pmic_glink can register the usb power supply after the HAL scanned the
-        # chargers; without a rescan Android never sees the charger.
+    def test_battery_authentication_is_started(self):
+        # batterysecret (Xiaomi battery and charger authentication) has its rc
+        # in /vendor/etc/init/hw, which init does not read by itself: stock
+        # imports it from init.target.rc.
+        self.assertIn("import /vendor/etc/init/hw/init.batterysecret.rc",
+                      self.text["init.target.rc"].splitlines())
+
+    def test_health_hal_is_not_restarted(self):
+        # The usb power supply is "USB" until an adapter is detected (kernel
+        # qti_battery_charger), so the scan at HAL start finds it; a restart
+        # at boot only helped when a charger was connected at that moment.
         rc = (ROOT / "health/android.hardware.health-service.qti.rc").read_text()
-        self.assertIn("on property:sys.boot_completed=1\n    restart vendor.health-default", rc)
+        self.assertNotIn("restart vendor.health-default", rc)
 
     def test_wifi_country_is_not_forced_from_init(self):
         # init refuses exec of a system binary without a domain transition, even permissive:

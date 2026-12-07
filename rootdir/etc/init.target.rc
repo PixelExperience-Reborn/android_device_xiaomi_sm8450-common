@@ -31,6 +31,9 @@
 # factory calibration, and the world-writable /dev/uhid of stock.
 
 import /vendor/etc/init/hw/init.qti.kernel.rc
+# Xiaomi battery and charger authentication (batterysecret, shipped by the
+# device vendor), imported from here as on stock.
+import /vendor/etc/init/hw/init.batterysecret.rc
 
 on early-init
     write /proc/sys/kernel/printk_devkmsg ratelimited

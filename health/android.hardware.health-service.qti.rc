@@ -12,11 +12,3 @@ service vendor.charger /vendor/bin/hw/android.hardware.health-service.qti --char
     group system wakelock input graphics
     capabilities SYS_BOOT WAKE_ALARM BLOCK_SUSPEND
     file /dev/kmsg w
-
-# BatteryMonitor builds its list of chargers once, when the HAL starts. The usb
-# power supply of pmic_glink can be registered after the 10 s that main.cpp
-# waits for it (wait_for_usb_psy), and then the whole session reports "USB
-# powered: false" while charging: no charging indication, animation or sound.
-# Rescan once boot is complete; the framework reconnects to the restarted HAL.
-on property:sys.boot_completed=1
-    restart vendor.health-default
