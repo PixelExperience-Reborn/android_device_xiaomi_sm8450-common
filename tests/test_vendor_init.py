@@ -90,10 +90,15 @@ class VendorInitTest(unittest.TestCase):
         self.assertIn("import /vendor/etc/init/hw/init.batterysecret.rc",
                       self.text["init.target.rc"].splitlines())
 
-    def test_health_hal_is_not_restarted(self):
-        # The usb power supply is "USB" until an adapter is detected (kernel
-        # qti_battery_charger), so the scan at HAL start finds it; a restart
-        # at boot only helped when a charger was connected at that moment.
+    def test_health_hal_reports_the_usb_charger(self):
+        # The stock charger driver reports its usb power supply as "Unknown"
+        # until it knows the adapter type, and BatteryMonitor leaves such a
+        # supply out of the chargers it scans for at start: the HAL reports the
+        # online usb supply itself (QtiHealth::UpdateHealthInfo), so no restart
+        # of the HAL is needed (it only helped with a charger connected then).
+        main = (ROOT / "health/main.cpp").read_text()
+        self.assertIn("void UpdateHealthInfo(HealthInfo* health_info) override;", main)
+        self.assertIn("ndk::SharedRefBase::make<aidl::android::hardware::health::QtiHealth>", main)
         rc = (ROOT / "health/android.hardware.health-service.qti.rc").read_text()
         self.assertNotIn("restart vendor.health-default", rc)
 

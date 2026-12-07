@@ -5,12 +5,13 @@
  * Qualcomm health AIDL service (vendor/qcom-opensource/healthd-ext, aidl/main.cpp,
  * tag LA.VENDOR.16.2.9.r1-06100-WAIPIO.QSSI17.0 on CodeLinaro).
  *
- * PixelExperience-Reborn: the only change from Qualcomm is how the SoC id is
- * read. Qualcomm calls get_soc_info() of the closed libsoc_helper, whose header
- * is not published; this reads the same value from the kernel ABI
- * /sys/devices/soc0/soc_id. Unused locals are dropped and fd is initialized
- * (-Wall -Werror); ChargerUtils.h is included only with the charger UI, as in
- * the AOSP example (the recovery variant has none).
+ * PixelExperience-Reborn changes from Qualcomm: the SoC id is read from the
+ * kernel ABI /sys/devices/soc0/soc_id instead of get_soc_info() of the closed
+ * libsoc_helper, whose header is not published; the HAL also waits for the usb
+ * power supply at start (wait_for_usb_psy) and reports it while it is online
+ * with an unknown type (QtiHealth, below). Unused locals are dropped and fd is
+ * initialized (-Wall -Werror); ChargerUtils.h is included only with the charger
+ * UI, as in the AOSP example (the recovery variant has none).
  */
 
 #define LOG_TAG "android.hardware.health-service.qti"
@@ -19,7 +20,16 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <array>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include <android-base/file.h>
 #include <android-base/logging.h>
+#include <android-base/parseint.h>
+#include <android-base/strings.h>
 #include <android/binder_interface_utils.h>
 #include <cutils/klog.h>
 #include <cutils/properties.h>
@@ -61,6 +71,75 @@ static const enum soc_id target_no_psy[] = {
 
 using aidl::android::hardware::health::HalHealthLoop;
 using aidl::android::hardware::health::Health;
+
+namespace aidl::android::hardware::health {
+/*
+ * PixelExperience-Reborn: the charger driver of the stock kernel
+ * (qti_battery_charger_main_m81.ko of OS3.0.8.0) reports its usb power supply
+ * as "Unknown" while it knows no adapter type: from probe on a phone booted
+ * without a charger, and for a moment after a charger is plugged in. Xiaomi
+ * changed this from Qualcomm's "USB". BatteryMonitor builds its list of
+ * chargers once, when the HAL starts, and leaves supplies of unknown type out,
+ * so for such a session Android never saw a charger: no charging icon, no lock
+ * screen indication or animation and no charging sound, while the battery
+ * charged. When BatteryMonitor reports no charger and the usb supply is online,
+ * report it here as BatteryMonitor reports a charger it knows: AC for the
+ * adapter types it takes as AC, USB otherwise, with the maximum current and
+ * voltage of the supply.
+ */
+class QtiHealth : public Health {
+  public:
+    using Health::Health;
+
+  protected:
+    void UpdateHealthInfo(HealthInfo* health_info) override;
+};
+} // namespace aidl::android::hardware::health
+
+static constexpr char kUsbPsyPath[] = "/sys/class/power_supply/usb/";
+/* BatteryMonitor's DEFAULT_VBUS_VOLTAGE, for a supply without voltage_max. */
+static constexpr int kDefaultVbusMicrovolts = 5000000;
+/* The power supply types BatteryMonitor reports as AC (readRawPowerSupplyType). */
+static constexpr std::array<std::string_view, 8> kAcSupplyTypes = {
+        "UPS", "Mains", "USB_DCP", "USB_HVDCP", "USB_CDP", "USB_ACA", "USB_C", "USB_PD",
+};
+
+static std::optional<std::string> read_usb_psy(const char* name)
+{
+    std::string buf;
+
+    if (!android::base::ReadFileToString(std::string(kUsbPsyPath) + name, &buf))
+        return std::nullopt;
+    return android::base::Trim(buf);
+}
+
+static std::optional<int> read_usb_psy_int(const char* name)
+{
+    int value;
+    auto buf = read_usb_psy(name);
+
+    if (!buf || !android::base::ParseInt(*buf, &value))
+        return std::nullopt;
+    return value;
+}
+
+void aidl::android::hardware::health::QtiHealth::UpdateHealthInfo(HealthInfo* health_info)
+{
+    if (health_info->chargerAcOnline || health_info->chargerUsbOnline ||
+        health_info->chargerWirelessOnline || health_info->chargerDockOnline)
+        return;
+    if (read_usb_psy_int("online").value_or(0) != 1)
+        return;
+
+    std::string type = read_usb_psy("type").value_or("");
+    if (std::find(kAcSupplyTypes.begin(), kAcSupplyTypes.end(), type) != kAcSupplyTypes.end())
+        health_info->chargerAcOnline = true;
+    else
+        health_info->chargerUsbOnline = true;
+    health_info->maxChargingCurrentMicroamps = read_usb_psy_int("current_max").value_or(0);
+    health_info->maxChargingVoltageMicrovolts =
+            read_usb_psy_int("voltage_max").value_or(kDefaultVbusMicrovolts);
+}
 
 #if !CHARGER_FORCE_NO_UI
 using aidl::android::hardware::health::charger::ChargerCallback;
@@ -201,7 +280,8 @@ int main(int argc, char** argv) {
     auto config = std::make_unique<healthd_config>();
     ::android::hardware::health::InitHealthdConfig(config.get());
     qti_healthd_board_init(config.get());
-    auto binder = ndk::SharedRefBase::make<Health>(gInstanceName, std::move(config));
+    auto binder = ndk::SharedRefBase::make<aidl::android::hardware::health::QtiHealth>(
+            gInstanceName, std::move(config));
 
     if (argc >= 2 && argv[1] == gChargerArg) {
 #if !CHARGER_FORCE_NO_UI
