@@ -427,6 +427,11 @@ FIXUPS = {
            "vendor/lib64/libmcs.so",
            "vendor/lib64/libmmhardware.so",
        )},
+    # libstagefright_foundation: the Android 12 build (libsfoundation_v31),
+    # whose AHandler is the size the daemon's handlers derive from; the
+    # Android 17 one locks a Mutex inside the subclass fields of FodEngineCore.
+    "vendor/bin/hw/mfp-daemon": [
+        ("replace_needed", "libstagefright_foundation.so", "libsfoundation_v31.so")],
 }
 
 _OPERATIONS = {"add_needed": add_needed, "unversion_imports": unversion_imports,

@@ -67,6 +67,45 @@ cc_library_shared {
     ],
 }
 
+// libstagefright_foundation (frameworks/av, android-12.0.0_r34), the
+// ALooper/AHandler/AMessage part, for the stock fingerprint daemon
+// (vendor/bin/hw/mfp-daemon). Its handlers (FodEngineCore and the mfp_service
+// worker) are Android 12 AHandler subclasses whose own fields start at offset
+// 88. The Android 17 AHandler is bigger (64-bit message counter, Mutex at
+// offset 96 locked for every delivered message): the first message overwrote
+// the FodEngine "enabled" flag and blocked its looper, so local HBM never
+// came on for the capture and the cancel of the daemon never completed.
+cc_library_shared {
+    name: "libsfoundation_v31",
+    vendor: true,
+    srcs: [
+        "compat/stagefright_foundation-v31/AAtomizer.cpp",
+        "compat/stagefright_foundation-v31/ABuffer.cpp",
+        "compat/stagefright_foundation-v31/ADebug.cpp",
+        "compat/stagefright_foundation-v31/AHandler.cpp",
+        "compat/stagefright_foundation-v31/ALooper.cpp",
+        "compat/stagefright_foundation-v31/ALooperRoster.cpp",
+        "compat/stagefright_foundation-v31/AMessage.cpp",
+        "compat/stagefright_foundation-v31/AString.cpp",
+        "compat/stagefright_foundation-v31/AStringUtils.cpp",
+        "compat/stagefright_foundation-v31/hexdump.cpp",
+    ],
+    local_include_dirs: [
+        "compat/stagefright_foundation-v31/include",
+        "compat/stagefright_foundation-v31/include/media/stagefright/foundation",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-multichar",
+    ],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "libutils",
+    ],
+}
+
 // HIDL interfaces of stock services that ship only as prebuilts. The host
 // init verifier checks the interface lines of their .rc files against the
 // known HIDL interfaces.

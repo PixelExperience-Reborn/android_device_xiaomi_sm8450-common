@@ -55,9 +55,9 @@ class FixupsTest(unittest.TestCase):
         modules = blueprint_names(ROOT)
         for entry, fixups in FIXUPS.items():
             for name, *args in fixups:
-                if name != "add_needed":
+                if name not in ("add_needed", "replace_needed"):
                     continue
-                for lib in args[0]:
+                for lib in args[0] if name == "add_needed" else [args[1]]:
                     module = lib.removesuffix(".so")
                     with self.subTest(entry=entry, lib=lib):
                         if lib in AOSP:
@@ -66,7 +66,22 @@ class FixupsTest(unittest.TestCase):
                         self.assertEqual(kind, "cc_library_shared")
                         self.assertIn("vendor: true", body)
                         for src in re.findall(r'"(compat/[^"]+)"', body):
-                            self.assertTrue((ROOT / src).is_file(), src)
+                            self.assertTrue((ROOT / src).exists(), src)
+
+    def test_mfp_daemon_gets_the_android_12_ahandler(self):
+        """The stock daemon's handlers keep their own fields from offset 88.
+
+        The Android 12 AHandler ends there (32-bit message counter, no lock);
+        the Android 17 one adds a 64-bit counter and a Mutex at offset 96.
+        """
+        self.assertIn(("replace_needed", "libstagefright_foundation.so", "libsfoundation_v31.so"),
+                      FIXUPS["vendor/bin/hw/mfp-daemon"])
+        header = (ROOT / "compat/stagefright_foundation-v31/include/media/stagefright/foundation"
+                  / "AHandler.h").read_text()
+        fields = header[header.index("private:"):]
+        self.assertIn("uint32_t mMessageCounter;", fields)
+        self.assertNotIn("Mutex", fields)
+        self.assertTrue((ROOT / "compat/stagefright_foundation-v31/NOTICE").is_file())
 
     @unittest.skipUnless(MONDRIAN, "needs the mondrian tree")
     def test_mondrian_vendor_namespace_sees_the_shims(self):
