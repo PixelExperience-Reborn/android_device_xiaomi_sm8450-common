@@ -24,7 +24,7 @@ def sibling(*names):
 
 DEVICE = sibling("mondrian", "android_device_xiaomi_mondrian") or ROOT.parent / "mondrian"
 RC = ("init.qcom.rc", "init.target.rc", "init.qcom.usb.rc")
-DISALLOWED = re.compile(r"dhcpcd|wigig|qti-testscripts|migt|metis|thermal_message|mi_log"
+DISALLOWED = re.compile(r"dhcpcd|wigig|qti-testscripts|migt|metis|mi_log"
                         r"|miui|/dev/uhid|fmsmd|radio_iris|init\.qcom\.usb\.sh|init\.qcom\.sh")
 VITAL = {"vendor.qrtr-ns", "vendor.pd_mapper", "vendor.per_mgr", "vendor.per_proxy",
          "qcom-c_main-sh", "cnss-daemon", "vendor.nv_mac", "vendor.ssr_setup"}
@@ -89,6 +89,23 @@ class VendorInitTest(unittest.TestCase):
         # imports it from init.target.rc.
         self.assertIn("import /vendor/etc/init/hw/init.batterysecret.rc",
                       self.text["init.target.rc"].splitlines())
+
+    def test_thermal_daemon_is_started(self):
+        # mi_thermald (Xiaomi thermal daemon, with the thermal configurations
+        # of the device vendor) has its rc in /vendor/etc/init/hw: stock
+        # imports it from init.target.rc. It reads the nodes of the stock
+        # mi_thermal_interface module; system writes the scene and the
+        # temperatures, the camera the flash state.
+        rc = self.text["init.target.rc"]
+        self.assertIn("import /vendor/etc/init/hw/init.mi_thermald.rc", rc.splitlines())
+        for node in ("thermal_message/sconfig", "thermal_message/charger_temp",
+                     "thermal_message/board_sensor_temp_comp", "thermal_message/cpu_nolimit_temp",
+                     "thermal_message/balance_mode", "power_save/power_level",
+                     "power_save/powersave_mode"):
+            self.assertIn(f"chown system system /sys/class/thermal/{node}", rc)
+        self.assertIn("chown cameraserver cameraserver /sys/class/thermal/thermal_message/flash_state", rc)
+        # The perf HAL writes thermal_message/boost as root: no world-writable node.
+        self.assertNotRegex(rc, r"chmod\s+0666\s+/sys/class/thermal/")
 
     def test_health_hal_reports_the_usb_charger(self):
         # The stock charger driver reports its usb power supply as "Unknown"

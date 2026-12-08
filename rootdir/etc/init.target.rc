@@ -25,7 +25,7 @@
 #
 # PixelExperience-Reborn Android 17: init.target.rc of the stock OS3.0.8.0
 # vendor for SM8475 (taro/cape), keeping what this build ships. Left out:
-# MIUI (migt/metis scheduler hooks, thermal_message, mi_display tuning,
+# MIUI (migt/metis scheduler hooks, mi_display tuning,
 # per-stream volume, serial number service, yudi/liuqin branches, Xiaomi
 # log and rescue partitions), external modem helpers, debug captures,
 # factory calibration, and the world-writable /dev/uhid of stock.
@@ -34,6 +34,9 @@ import /vendor/etc/init/hw/init.qti.kernel.rc
 # Xiaomi battery and charger authentication (batterysecret, shipped by the
 # device vendor), imported from here as on stock.
 import /vendor/etc/init/hw/init.batterysecret.rc
+# Xiaomi thermal daemon (mi_thermald, shipped by the device vendor with its
+# thermal configurations), imported from here as on stock.
+import /vendor/etc/init/hw/init.mi_thermald.rc
 
 on early-init
     write /proc/sys/kernel/printk_devkmsg ratelimited
@@ -150,6 +153,18 @@ on early-boot
     verity_update_state
 
 on boot
+    # Nodes of mi_thermal_interface as on stock: the scene of mi_thermald and
+    # the temperatures system gives it, and the flash state of the camera.
+    # thermal_message/boost keeps its kernel mode: the perf HAL that writes it
+    # runs as root (stock makes it world-writable).
+    chown system system /sys/class/thermal/thermal_message/sconfig
+    chown system system /sys/class/thermal/thermal_message/charger_temp
+    chown system system /sys/class/thermal/thermal_message/board_sensor_temp_comp
+    chown system system /sys/class/thermal/thermal_message/cpu_nolimit_temp
+    chown system system /sys/class/thermal/thermal_message/balance_mode
+    chown system system /sys/class/thermal/power_save/power_level
+    chown system system /sys/class/thermal/power_save/powersave_mode
+    chown cameraserver cameraserver /sys/class/thermal/thermal_message/flash_state
     write /dev/cpuset/audio-app/cpus 0-7
     mkdir /dev/cpuset/camera-daemon
     write /dev/cpuset/camera-daemon/cpus 0-7
