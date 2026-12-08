@@ -821,7 +821,7 @@ vendor/lib64/vendor.qti.memory.pasrmanager@1.0.so|4b5ef2a6c45b72a14be2c34e6f1c06
 vendor/lib64/vendor.qti.memory.pasrmanager@1.1.so|e919c9fcefc2ca14c305b5af21fa7198101b69fdda775ded1e7872802ff93ec8
 
 # === Thermal limits HAL ===
-# The thermal HAL comes from source (vendor/qcom/opensource/thermal-hal, see
+# The thermal HAL comes from source (hardware/qcom-caf/thermal, see
 # common.mk): the stock HIDL 2.0 service reports nothing on this board.
 vendor/bin/hw/vendor.qti.hardware.limits@1.1-service|4e79e87a98e48de6d9c53714a398cd162324720791fdb59310e5f6c9e74e7854
 vendor/etc/init/vendor.qti.hardware.limits-service.rc|04b5056ec6df3f87fd7b1db736a323757cf6141d4653eb717bfb82d2dd400a17

@@ -154,7 +154,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.power-service-qti
 
-# Thermal: the Qualcomm thermal AIDL service (vendor/qcom/opensource/thermal-hal
+# Thermal: the Qualcomm thermal AIDL service (hardware/qcom-caf/thermal
 # of LA.VENDOR.16.2.9.r1-06100-WAIPIO.QSSI17.0, AIDL thermal 3, with its own rc
 # and VINTF fragment), with the skin sensor of mondrian. The stock HIDL 2.0
 # service is not shipped: its cape configuration names xo-therm and vbat, which
