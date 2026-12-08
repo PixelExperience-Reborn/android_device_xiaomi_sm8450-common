@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Titles of Settings in the system font (MiSans, fonts/fonts_customization.xml)
+         instead of the Google Sans of vendor/aosp (SettingsLib SettingsTheme). -->
+    <string name="settingslib_config_headlineFontFamily" translatable="false">sans-serif</string>
+</resources>

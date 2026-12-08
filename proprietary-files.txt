@@ -4,7 +4,7 @@
 # Source (pinned in device/xiaomi/sm8450-common/proprietary/ota-source.json):
 #   official Xiaomi OTA OS3.0.8.0.VMNCNXM, Redmi/mondrian/mondrian:15/AQ3A.250226.002
 #   vendor partition: Redmi/mondrian/mondrian:12/SKQ1.230401.001 (vendor API 31)
-# Format: <partition>/<path>|<SHA-256 of the file in that OTA>  (vendor/ or odm/)
+# Format: <partition>/<path>|<SHA-256 of the file in that OTA>  (vendor/, odm/, system_ext/, product/)
 #
 # Closed components, and for the first stable build the Qualcomm libraries
 # they link (display client libraries, GNSS utilities, WLAN/data interfaces),
@@ -1005,3 +1005,14 @@ vendor/etc/init/init.qti.qcv.rc|178c45079b5d57eb19d92454345206cac0307ed15580d109
 vendor/etc/init/init.vendor.sensors.rc|8511f8ee0aac5d940650f0aa97ba331c15705e1a172a3f19ef5ec02c245f0e0c
 vendor/etc/init/vendor.sensors.qti.rc|850b4a03709a0f1e773e434f8175bd3d92c7b74de48c4160cdb9843e9a75071e
 vendor/etc/ueventd.rc|62476865da5b81f9c252fdc14441811c71e95d69b8acfbcaca5d13d866ea2c83
+
+# === System font: MiSans of HyperOS (product) ===
+# The default font of the stock China OS3.0.8.0, as it ships: MiSans VF (Latin,
+# Cyrillic, simplified Chinese) with the MiSans Latin, traditional Chinese,
+# Arabic and Tibetan faces of its sans-serif family. fonts/fonts_customization.xml
+# makes them the sans-serif family of the system.
+product/fonts/MiSansArabicVF.ttf|ecdbe1d0aa9470ce6bad24c5746879ecc97075c19715684b49ef0b87d17dbdff
+product/fonts/MiSansLatinVF.ttf|0e9cd4d867fa61cecd7b6a315bc67a54bee91bd1c693d865cbbcc9e030b051db
+product/fonts/MiSansTCVF.ttf|4236ee573cdc4fd7ef631e9b884fc112c8c2125824e3a4f3b47dc6c496e7467f
+product/fonts/MiSansTibetanVF.ttf|3a2bf2fe1cdb17d2d44cd895fca0c34d0980125b95652a09a45c571b72146e15
+product/fonts/MiSansVF.ttf|0ddef90648998900175cfdca9a6f087a2544c182f130b0ad4f7e94a03a115e79

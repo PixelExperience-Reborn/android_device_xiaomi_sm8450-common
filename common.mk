@@ -76,6 +76,15 @@ PRODUCT_PACKAGES += \
     hostapd \
     wpa_supplicant
 
+# System font: MiSans of the stock China HyperOS (product/fonts in
+# proprietary-files.txt) as the sans-serif family, next to the named families
+# of vendor/aosp (fonts/fonts_customization.xml). The device product inherits
+# this tree before vendor/aosp, and the first copy of a destination wins: the
+# vendor/aosp file is ignored. FrameworksResSm8450 and SettingsResSm8450 set
+# the interface fonts to it.
+PRODUCT_COPY_FILES += \
+    device/xiaomi/sm8450-common/fonts/fonts_customization.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/fonts_customization.xml
+
 # Runtime resource overlays of the SoC (overlay/, vendor): the values of the
 # stock OS3.0.8.0 QTI common overlays that Android 17 still defines
 # (docs/OVERLAYS.md). The device tree adds its display and model overlays.
