@@ -34,7 +34,6 @@
 /vendor/bin/cnd                 u:object_r:vendor_cnd_exec:s0
 /vendor/bin/cnss-daemon         u:object_r:vendor_wcnss_service_exec:s0
 /vendor/bin/dspservice          u:object_r:vendor_dspservice_exec:s0
-/vendor/bin/hw/android.hardware.thermal@2.0-service.qti-v2      u:object_r:hal_thermal_default_exec:s0
 /vendor/bin/hw/android\.hardware\.bluetooth@1\.0-service-qti         u:object_r:hal_bluetooth_default_exec:s0
 /vendor/bin/hw/android\.hardware\.gatekeeper@1\.0-service-qti        u:object_r:vendor_hal_gatekeeper_qti_exec:s0
 /vendor/bin/hw/android\.hardware\.identity-service-qti       u:object_r:vendor_hal_identity_qti_exec:s0

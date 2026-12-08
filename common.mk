@@ -154,6 +154,16 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.power-service-qti
 
+# Thermal: the Qualcomm thermal AIDL service (vendor/qcom/opensource/thermal-hal
+# of LA.VENDOR.16.2.9.r1-06100-WAIPIO.QSSI17.0, AIDL thermal 3, with its own rc
+# and VINTF fragment), with the skin sensor of mondrian. The stock HIDL 2.0
+# service is not shipped: its cape configuration names xo-therm and vbat, which
+# this board has not, and one missing sensor leaves it with none ("ThermalHAL
+# not initialized properly", on stock too), so the framework had no
+# temperatures and no thermal status.
+PRODUCT_PACKAGES += \
+    android.hardware.thermal-service.qti
+
 # Vibrator: the Qualcomm vibrator AIDL service (vendor/qcom/opensource/vibrator,
 # AIDL vibrator 2, with its own rc and VINTF fragment) on the haptics driver of
 # the stock kernel (qcom-hv-haptics, an EV_FF input device), with the effect

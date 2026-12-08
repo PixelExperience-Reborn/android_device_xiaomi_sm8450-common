@@ -820,11 +820,10 @@ vendor/lib64/vendor.qti.hardware.servicetracker@1.2.so|6ca4536f1ed7c5ed5c54badc1
 vendor/lib64/vendor.qti.memory.pasrmanager@1.0.so|4b5ef2a6c45b72a14be2c34e6f1c068693324b06ecc9fd69df0b489e4255fd73
 vendor/lib64/vendor.qti.memory.pasrmanager@1.1.so|e919c9fcefc2ca14c305b5af21fa7198101b69fdda775ded1e7872802ff93ec8
 
-# === Thermal HAL 2.0 and limits ===
-# Thermal status and throttling for the framework (thermal-engine is listed above).
-vendor/bin/hw/android.hardware.thermal@2.0-service.qti-v2|91e38cc78062501ff1bd208aef97ce20b29624bb71df26b2bf43207ce9f7237d
+# === Thermal limits HAL ===
+# The thermal HAL comes from source (vendor/qcom/opensource/thermal-hal, see
+# common.mk): the stock HIDL 2.0 service reports nothing on this board.
 vendor/bin/hw/vendor.qti.hardware.limits@1.1-service|4e79e87a98e48de6d9c53714a398cd162324720791fdb59310e5f6c9e74e7854
-vendor/etc/init/android.hardware.thermal@2.0-service.qti-v2.rc|5f609dbe7313c0bcdd195a7bb4ee66ada29f8aa5e324b9a67a0b06554d60dcbd
 vendor/etc/init/vendor.qti.hardware.limits-service.rc|04b5056ec6df3f87fd7b1db736a323757cf6141d4653eb717bfb82d2dd400a17
 vendor/lib64/vendor.qti.hardware.limits@1.0.so|0404e506760e3812f23f465ede028077d038e3b7a6846017563e8852df0a345d
 vendor/lib64/vendor.qti.hardware.limits@1.1.so|10ede9dea9d9b10412c3e9b230a9488a08304a85562e7cf9259e4a862b6161d3

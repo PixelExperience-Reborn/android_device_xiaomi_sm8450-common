@@ -72,7 +72,6 @@ LEVEL7 = [
 # (libvintf checks the children of a manifest instance).
 CHILDREN = {
     ("android.hardware.gnss", (1, 1), "IGnss"): [(2, 0), (2, 1)],
-    ("android.hardware.thermal", (1, 0), "IThermal"): [(2, 0)],
 }
 
 QCRIL = ["vendor/bin/hw/qcrilNrd", "vendor/lib64/libqcrilNr.so"]
@@ -128,7 +127,6 @@ SERVERS = {
     "android.hardware.security.sharedsecret": KEYMINT,
     "android.hardware.tetheroffload.config": ["vendor/bin/ipacm"],
     "android.hardware.tetheroffload.control": ["vendor/bin/ipacm"],
-    "android.hardware.thermal": ["vendor/bin/hw/android.hardware.thermal@2.0-service.qti-v2"],
     "vendor.qti.hardware.limits": ["vendor/bin/hw/vendor.qti.hardware.limits@1.1-service"],
     "android.hardware.usb": ["vendor/bin/hw/android.hardware.usb@1.2-service-qti"],
     "android.hardware.wifi": ["vendor/bin/hw/android.hardware.wifi@1.0-service"],
@@ -189,6 +187,7 @@ NOT_DECLARED = [
     # own VINTF fragments.
     ("hidl", r"android\.hardware\.(boot|sensors)"),
     ("aidl", r"android\.hardware\.power"), ("aidl", r"android\.hardware\.vibrator"),
+    ("aidl", r"android\.hardware\.thermal"), ("hidl", r"android\.hardware\.thermal"),
     ("hidl", r"android\.hardware\.(dumpstate|media\.omx|atrace|keymaster)"),
     (None, r"vendor\.(dolby|nxp)\..*"), (None, r"vendor\.xiaomi\.(?!hardware\.fingerprintextension$).*"),
     (None, r"com\.dsi\..*"),
@@ -365,6 +364,18 @@ class VintfTest(unittest.TestCase):
         self.assertNotIn("android.hardware.power-service.example", common)
         contexts = (ROOT / "sepolicy/source/file_contexts").read_text()
         self.assertIn(r"android\.hardware\.power-service-qti    u:object_r:hal_power_default_exec:s0", contexts)
+
+    def test_thermal_is_the_qualcomm_aidl_hal_from_source(self):
+        # The stock HIDL 2.0 service fails on this board (its cape sensors
+        # include xo-therm and vbat); the source service is AIDL 3.
+        common = (ROOT / "common.mk").read_text()
+        self.assertRegex(common, r"(?m)^\s+android\.hardware\.thermal-service\.qti$")
+        for path in ("vendor/bin/hw/android.hardware.thermal@2.0-service.qti-v2",
+                     "vendor/etc/init/android.hardware.thermal@2.0-service.qti-v2.rc"):
+            self.assertNotIn(path, self.listed)
+        contexts = (ROOT / "sepolicy/source/file_contexts").read_text()
+        self.assertIn(r"android\.hardware\.thermal-service\.qti    u:object_r:hal_thermal_default_exec:s0",
+                      contexts)
 
     def test_boot_control_is_the_qualcomm_aidl_hal_from_source(self):
         # Vendor and recovery (ADB sideload, fastbootd set_active) each run
