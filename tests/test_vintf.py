@@ -384,8 +384,17 @@ class VintfTest(unittest.TestCase):
     def test_sensors_multihal_from_source_loads_the_stock_sub_hals(self):
         common = (ROOT / "common.mk").read_text()
         self.assertRegex(common, r"(?m)^\s+android\.hardware\.sensors@2\.1-service\.multihal( \\)?$")
-        for path in ("vendor/lib64/sensors.ssc.so", "vendor/etc/sensors/hals.conf"):
-            self.assertIn(path, self.listed)
+        stock_sub_hals = ["sensors.ssc.so", "sensors.touch.detect.so"]
+        for lib in stock_sub_hals:
+            self.assertIn(f"vendor/lib64/{lib}", self.listed)
+        # hals.conf: the stock one, or the device tree's own (mondrian adds the UDFPS sensor of
+        # its sensors/), which loads the stock sub-HALs first.
+        if "vendor/etc/sensors/hals.conf" not in self.listed:
+            self.assertIsNotNone(DEVICE)
+            self.assertIn("sensors/hals.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sensors/hals.conf",
+                          (DEVICE / "device.mk").read_text())
+            conf = (DEVICE / "sensors/hals.conf").read_text().split()
+            self.assertEqual(conf[:len(stock_sub_hals)], stock_sub_hals)
         rc = (ROOT / "rootdir/etc/init/android.hardware.sensors@2.1-service-multihal_sm8450.rc").read_text()
         self.assertIn("    override\n", rc)
         self.assertIn("socket audio_us_socket_1 seqpacket", rc)
