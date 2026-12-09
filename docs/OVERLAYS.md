@@ -6,9 +6,9 @@ Android 17 настраивает устройство через ресурсы
 
 | Модуль | Раздел | Цель | Что задаёт |
 |---|---|---|---|
-| `FrameworksResSm8450` | vendor | `android` | автояркость доступна, AOD доступен (выключен по умолчанию), Doze, аппаратная цветокоррекция, телефония (5G SA/NSA, буферы TCP, таблицы SMS для mcc 234/262), VoLTE/VT/Wi-Fi Calling и сервисы IWLAN `vendor.qti.iwlan`, шрифты интерфейса — системный шрифт MiSans (`fonts/fonts_customization.xml`) |
+| `FrameworksResSm8450` | vendor | `android` | автояркость доступна, AOD доступен (выключен по умолчанию), Doze, аппаратная цветокоррекция, телефония (5G SA/NSA, буферы TCP, таблицы SMS для mcc 234/262), VoLTE/VT/Wi-Fi Calling и сервисы IWLAN `vendor.qti.iwlan` |
 | `SystemUIResSm8450` | vendor | SystemUI | дисплей поддерживает состояния doze |
-| `SettingsResSm8450` | vendor | Settings | время ручного поиска сети модемом, шрифт заголовков — системный (MiSans) |
+| `SettingsResSm8450` | vendor | Settings | время ручного поиска сети модемом |
 | `TelephonyResSm8450` | vendor | Phone | ImsService MMTEL `org.codeaurora.ims` и RCS `vendor.qti.imsrcs` (docs/IMS.md) |
 | `CarrierConfigResSm8450` | vendor | CarrierConfig | `vendor.xml`: параметры операторов для IMS Qualcomm (редакция LineageOS) |
 | `WifiResSm8450` | vendor | Wi-Fi | диапазоны 5 и 6 ГГц (`config_wifi5ghzSupport`/`6ghz`: без них списки каналов SoftAP пусты), возможности QCA6490 и SoftAP (Wi-Fi 6/6E, WPA3, OWE, ACS), MAC-рандомизация, китайские SSID (GBK) |

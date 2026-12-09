@@ -61,13 +61,4 @@
     <string name="config_wlan_data_service_package" translatable="false">vendor.qti.iwlan</string>
     <string name="config_wlan_network_service_package" translatable="false">vendor.qti.iwlan</string>
     <string name="config_qualified_networks_service_package" translatable="false">vendor.qti.iwlan</string>
-
-    <!-- Text of the system interface in the system font, MiSans of the stock China
-         HyperOS (fonts/fonts_customization.xml makes it sans-serif), as on stock,
-         instead of the Google Sans families of vendor/aosp. -->
-    <string name="config_headlineFontFamily" translatable="false">sans-serif</string>
-    <string name="config_headlineFontFamilyMedium" translatable="false">sans-serif-medium</string>
-    <string name="config_bodyFontFamily" translatable="false">sans-serif</string>
-    <string name="config_bodyFontFamilyMedium" translatable="false">sans-serif-medium</string>
-    <string name="config_clockFontFamily" translatable="false">sans-serif</string>
 </resources>

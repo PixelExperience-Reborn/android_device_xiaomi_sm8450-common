@@ -22,8 +22,6 @@ VERIFIED_A17 = {
         config_ambientBrighteningThresholds config_ambientDarkeningThresholds config_ambientThresholdLevels
         config_autoBrightnessBrighteningLightDebounce config_autoBrightnessDarkeningLightDebounce
         config_autoBrightnessLcdBacklightValues config_autoBrightnessLevels config_automatic_brightness_available
-        config_bodyFontFamily config_bodyFontFamilyMedium config_clockFontFamily config_headlineFontFamily
-        config_headlineFontFamilyMedium
         config_carrier_volte_available config_defaultPeakRefreshRate config_defaultRefreshRate
         config_dozeUdfpsLongPressSensorType config_screen_off_udfps_default_on config_screen_off_udfps_enabled
         config_default_cellular_usage_setting config_device_volte_available config_device_vt_available
@@ -47,8 +45,7 @@ VERIFIED_A17 = {
                              "quick_settings_tiles_default_split"},
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
-    "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display",
-                             "settingslib_config_headlineFontFamily"},
+    "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
     "com.android.wifi.resources": set("""
         config_wifi5ghzSupport config_wifi6ghzSupport config_wifiAllowMultipleNetworksOnSameAwareNdi
