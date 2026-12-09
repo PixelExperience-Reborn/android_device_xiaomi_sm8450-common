@@ -9,7 +9,8 @@
  * kernel ABI /sys/devices/soc0/soc_id instead of get_soc_info() of the closed
  * libsoc_helper, whose header is not published; the HAL also waits for the usb
  * power supply at start (wait_for_usb_psy) and reports it while it is online
- * with an unknown type (QtiHealth, below). Unused locals are dropped and fd is
+ * with an unknown type (QtiHealth, below), and rides out the drop of a charger
+ * right after it is plugged in (charger_hold.h). Unused locals are dropped and fd is
  * initialized (-Wall -Werror); ChargerUtils.h is included only with the charger
  * UI, as in the AOSP example (the recovery variant has none).
  */
@@ -18,18 +19,23 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <sys/timerfd.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 
+#include <android-base/chrono_utils.h>
 #include <android-base/file.h>
 #include <android-base/logging.h>
 #include <android-base/parseint.h>
 #include <android-base/strings.h>
+#include <android-base/unique_fd.h>
 #include <android/binder_interface_utils.h>
 #include <cutils/klog.h>
 #include <cutils/properties.h>
@@ -46,6 +52,8 @@
 #if !CHARGER_FORCE_NO_UI
 #include <health-impl/ChargerUtils.h>
 #endif
+
+#include "charger_hold.h"
 
 #define ARRAY_SIZE(x)     (sizeof(x) / sizeof((x)[0]))
 
@@ -86,13 +94,47 @@ namespace aidl::android::hardware::health {
  * report it here as BatteryMonitor reports a charger it knows: AC for the
  * adapter types it takes as AC, USB otherwise, with the maximum current and
  * voltage of the supply.
+ *
+ * Right after a plug-in the same driver reports the supply online for 30-45 ms,
+ * then offline for about a second, then online for good (battery history of
+ * a bugreport: +plugged, -plugged 29 ms later, +plugged 990 ms later), and
+ * Android played the charging sound and vibration twice. Such a drop is ridden
+ * out here (charger_hold.h): the charger is reported as it was last for up to
+ * two seconds, and a timer in the health loop reads the chargers again when
+ * that ends, so a charger removed in that time is still reported removed.
+ * Everything here runs on the health loop thread, binder calls included
+ * (Health polls binder from the loop); the lock only guards that assumption.
  */
 class QtiHealth : public Health {
   public:
     using Health::Health;
 
+    void OnInit(HalHealthLoop* hal_health_loop, struct healthd_config* config) override;
+
   protected:
     void UpdateHealthInfo(HealthInfo* health_info) override;
+
+  private:
+    // The charger fields of a report, reported again while a drop is ridden out.
+    struct ChargerReport {
+        bool ac_online = false;
+        bool usb_online = false;
+        bool wireless_online = false;
+        bool dock_online = false;
+        int32_t max_current_ua = 0;
+        int32_t max_voltage_uv = 0;
+        BatteryStatus status{};
+        BatteryChargingState charging_state{};
+    };
+
+    void ReportUntypedUsbCharger(HealthInfo* health_info);
+    void RideOutChargerDrop(HealthInfo* health_info);
+    void RecheckEvent();
+
+    std::mutex hold_lock_;
+    pe::health::ChargerHold hold_;
+    ChargerReport last_charger_;
+    ::android::base::unique_fd recheck_fd_;
 };
 } // namespace aidl::android::hardware::health
 
@@ -123,10 +165,21 @@ static std::optional<int> read_usb_psy_int(const char* name)
     return value;
 }
 
+static bool any_charger_online(const aidl::android::hardware::health::HealthInfo& info)
+{
+    return info.chargerAcOnline || info.chargerUsbOnline || info.chargerWirelessOnline ||
+           info.chargerDockOnline;
+}
+
 void aidl::android::hardware::health::QtiHealth::UpdateHealthInfo(HealthInfo* health_info)
 {
-    if (health_info->chargerAcOnline || health_info->chargerUsbOnline ||
-        health_info->chargerWirelessOnline || health_info->chargerDockOnline)
+    ReportUntypedUsbCharger(health_info);
+    RideOutChargerDrop(health_info);
+}
+
+void aidl::android::hardware::health::QtiHealth::ReportUntypedUsbCharger(HealthInfo* health_info)
+{
+    if (any_charger_online(*health_info))
         return;
     if (read_usb_psy_int("online").value_or(0) != 1)
         return;
@@ -139,6 +192,85 @@ void aidl::android::hardware::health::QtiHealth::UpdateHealthInfo(HealthInfo* he
     health_info->maxChargingCurrentMicroamps = read_usb_psy_int("current_max").value_or(0);
     health_info->maxChargingVoltageMicrovolts =
             read_usb_psy_int("voltage_max").value_or(kDefaultVbusMicrovolts);
+}
+
+void aidl::android::hardware::health::QtiHealth::OnInit(HalHealthLoop* hal_health_loop,
+                                                        struct healthd_config* config)
+{
+    Health::OnInit(hal_health_loop, config);
+
+    // CLOCK_BOOTTIME_ALARM, as the wake alarm of the health loop: the end of a
+    // hold is read even if the phone suspends meanwhile.
+    recheck_fd_.reset(timerfd_create(CLOCK_BOOTTIME_ALARM, TFD_NONBLOCK | TFD_CLOEXEC));
+    if (recheck_fd_ == -1) {
+        PLOG(ERROR) << "charger hold: timerfd_create failed, drops are not ridden out";
+        return;
+    }
+    std::shared_ptr<QtiHealth> thiz = ref<QtiHealth>();
+    auto recheck_event = [thiz](auto*, uint32_t) { thiz->RecheckEvent(); };
+    if (hal_health_loop->RegisterEvent(recheck_fd_, recheck_event, EVENT_WAKEUP_FD) != 0) {
+        LOG(ERROR) << "charger hold: timer registration failed, drops are not ridden out";
+        recheck_fd_.reset();
+    }
+}
+
+void aidl::android::hardware::health::QtiHealth::RecheckEvent()
+{
+    uint64_t expirations;
+
+    if (read(recheck_fd_, &expirations, sizeof(expirations)) == -1)
+        return;
+    // Reads the chargers again (UpdateHealthInfo) and notifies the framework.
+    if (auto res = update(); !res.isOk())
+        LOG(WARNING) << "charger hold: update failed: " << res.getDescription();
+}
+
+void aidl::android::hardware::health::QtiHealth::RideOutChargerDrop(HealthInfo* health_info)
+{
+    if (recheck_fd_ == -1)
+        return;
+
+    std::lock_guard<std::mutex> lock(hold_lock_);
+    bool online = any_charger_online(*health_info);
+    bool was_holding = hold_.holding();
+    auto decision = hold_.Update(::android::base::boot_clock::now().time_since_epoch(), online);
+
+    if (decision.recheck_in) {
+        struct itimerspec spec = {};
+        // A zero it_value disarms the timer.
+        auto ns = std::max(*decision.recheck_in, pe::health::ChargerHold::Time(1)).count();
+        spec.it_value.tv_sec = ns / 1000000000;
+        spec.it_value.tv_nsec = ns % 1000000000;
+        if (timerfd_settime(recheck_fd_, 0, &spec, nullptr) == -1)
+            PLOG(ERROR) << "charger hold: timerfd_settime failed";
+    }
+    if (decision.hold) {
+        if (!was_holding)
+            LOG(INFO) << "charger hold: charger dropped right after plug-in, kept for up to "
+                      << std::chrono::duration_cast<std::chrono::milliseconds>(
+                                 pe::health::ChargerHold::kHold).count() << " ms";
+        health_info->chargerAcOnline = last_charger_.ac_online;
+        health_info->chargerUsbOnline = last_charger_.usb_online;
+        health_info->chargerWirelessOnline = last_charger_.wireless_online;
+        health_info->chargerDockOnline = last_charger_.dock_online;
+        health_info->maxChargingCurrentMicroamps = last_charger_.max_current_ua;
+        health_info->maxChargingVoltageMicrovolts = last_charger_.max_voltage_uv;
+        health_info->batteryStatus = last_charger_.status;
+        health_info->chargingState = last_charger_.charging_state;
+        return;
+    }
+    if (was_holding)
+        LOG(INFO) << "charger hold: ended, charger " << (online ? "back" : "removed");
+    if (online) {
+        last_charger_.ac_online = health_info->chargerAcOnline;
+        last_charger_.usb_online = health_info->chargerUsbOnline;
+        last_charger_.wireless_online = health_info->chargerWirelessOnline;
+        last_charger_.dock_online = health_info->chargerDockOnline;
+        last_charger_.max_current_ua = health_info->maxChargingCurrentMicroamps;
+        last_charger_.max_voltage_uv = health_info->maxChargingVoltageMicrovolts;
+        last_charger_.status = health_info->batteryStatus;
+        last_charger_.charging_state = health_info->chargingState;
+    }
 }
 
 #if !CHARGER_FORCE_NO_UI

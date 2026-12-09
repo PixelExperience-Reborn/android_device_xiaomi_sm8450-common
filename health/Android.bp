@@ -8,6 +8,8 @@
 // the example, it waits at start for the battery power supply of the Qualcomm
 // charger driver, which the ADSP registers after the HAL class starts; the
 // example scans once and then reports "battery none" for the whole session.
+// It also rides out the drop of a charger right after its plug-in
+// (charger_hold.h, Apache-2.0), which Android took for a second plug-in.
 // main.cpp is BSD-3-Clause-Clear (Qualcomm), see its header.
 
 cc_defaults {
