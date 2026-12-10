@@ -12,10 +12,10 @@ Android 17 настраивает устройство через ресурсы
 | `TelephonyResSm8450` | vendor | Phone | ImsService MMTEL `org.codeaurora.ims` и RCS `vendor.qti.imsrcs` (docs/IMS.md) |
 | `CarrierConfigResSm8450` | vendor | CarrierConfig | `vendor.xml`: параметры операторов для IMS Qualcomm (редакция LineageOS) |
 | `WifiResSm8450` | vendor | Wi-Fi | диапазоны 5 и 6 ГГц (`config_wifi5ghzSupport`/`6ghz`: без них списки каналов SoftAP пусты), возможности QCA6490 и SoftAP (Wi-Fi 6/6E, WPA3, OWE, ACS), MAC-рандомизация, китайские SSID (GBK) |
-| `FrameworksResMondrian` | odm | `android` | яркость, кривая автояркости, 120 Гц, защита OLED от выгорания, 2 SIM, вырез камеры, скругления, статус-бар, профиль питания (Redmi K60, 5500 мА·ч) |
+| `FrameworksResMondrian` | odm | `android` | яркость, кривая автояркости, 120 Гц, защита OLED от выгорания, 2 SIM, вырез камеры, скругления, статус-бар, профиль питания (Redmi K60, 5500 мА·ч), цветовые режимы и первичные цвета панели |
 | `FrameworksResMondrianGlobal` | odm | `android` | профиль питания POCO F5 Pro (5160 мА·ч), при `ro.boot.hwc=GL` |
 | `SystemUIResMondrian` | odm | SystemUI | отступ значков статус-бара от скруглений |
-| `SettingsResMondrian` | odm | Settings | настройка «Плавное отображение» (120 Гц) |
+| `SettingsResMondrian` | odm | Settings | настройка «Плавное отображение» (120 Гц), название «Насыщенные» для режима панели 256 |
 | `SettingsProviderResMondrian` (+`CN`) | odm | SettingsProvider | имя устройства: POCO F5 Pro, в Китае (`ro.boot.hwc=CN`) Redmi K60; автояркость включена по умолчанию |
 | `WifiResMondrian` (+`CN`) | odm | Wi-Fi | имя точки доступа по умолчанию, так же по региону |
 
@@ -54,11 +54,21 @@ Android 17 настраивает устройство через ресурсы
   опубликованные LineageOS для mondrian (Apache-2.0, указано в файле).
   Ёмкость батареи совпадает с официальными характеристиками моделей.
 
+- **Цветовые режимы.** Калибровка панели стока (QDCM,
+  `qdcm_calib_data_xiaomi_42_02_0a_cmd_mode_dsc_dsi_panel.json`) задаёт
+  управляемые режимы (sRGB и DCI-P3, render intent 0/1) и `hal_native` —
+  intent 256, родной охват панели без преобразования (единичная LUT, гамма
+  2.2). Поэтому режимы mondrian — `0` (Естественные), `1` (Яркие, по
+  умолчанию, как в HyperOS) и `256` (Насыщенные; Settings называет так 256
+  вместо AOSP-режима 2). Первичные цвета панели для баланса белого в режиме
+  256 (`config_displayWhiteBalanceDisplayPrimaries`) пересчитаны в XYZ из
+  координат того же режима: красный 0.674/0.322, зелёный 0.268/0.690, синий
+  0.150/0.060, белый D65.
+
 ## Что пока не задано и почему
 
 | Что | Почему |
 |---|---|
-| Цветовые режимы (`config_availableColorModes`) | номера режимов QDCM панели в AOSP можно узнать только на устройстве (`dumpsys SurfaceFlinger`); до этого режим AOSP Natural (sRGB) |
 | UDFPS (положение сенсора, doze по отпечатку) | HAL отпечатка ещё не собран |
 | NFC (`config_skuSupportsSecureNfc`) | HAL NFC ещё не собран |
 | Ключи, удалённые в Android 17 | `config_globallyDisabledComponents` (не AOSP), `config_ntpServer` (теперь `config_ntpServers`) и другие — тест не даёт им вернуться |
@@ -69,6 +79,8 @@ Android 17 настраивает устройство через ресурсы
   ориентации.
 - Автояркость в темноте, в помещении и на солнце.
 - Переключатель «Плавное отображение» (60/120 Гц).
+- Цвета: в режиме «Насыщенные» `dumpsys SurfaceFlinger` показывает render
+  intent 256 у встроенного дисплея.
 - Имя устройства и точки доступа для своей модели (`getprop ro.boot.hwc`).
 - Статистика батареи после зарядки.
 

@@ -20,6 +20,7 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 VERIFIED_A17 = {
     "android": set("""
         config_ambientBrighteningThresholds config_ambientDarkeningThresholds config_ambientThresholdLevels
+        config_availableColorModes config_displayWhiteBalanceDisplayPrimaries
         config_autoBrightnessBrighteningLightDebounce config_autoBrightnessDarkeningLightDebounce
         config_autoBrightnessLcdBacklightValues config_autoBrightnessLevels config_automatic_brightness_available
         config_carrier_volte_available config_defaultPeakRefreshRate config_defaultRefreshRate
@@ -39,7 +40,10 @@ VERIFIED_A17 = {
         config_unplugTurnsOnScreen config_voice_data_sms_auto_fallback config_wifiDisplaySupportsProtectedBuffers
         rounded_corner_radius rounded_corner_radius_bottom rounded_corner_radius_top skip_restoring_network_selection
         status_bar_height_default status_bar_height_landscape status_bar_height_portrait
-    """.split()),
+    """.split()) | {
+        # PixelExperience-Reborn frameworks/base (ColorDisplayService display calibration)
+        "config_displayCalibrationNativeColorModes",
+    },
     "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding",
                              "quick_settings_tiles_stock", "quick_settings_tiles_default",
                              "quick_settings_tiles_default_split", "pixel_pitch",
@@ -49,7 +53,8 @@ VERIFIED_A17 = {
                              "keyguard_indication_area_text_size"},
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
-    "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display"},
+    "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display",
+                             "config_color_mode_options_values"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
     "com.android.wifi.resources": set("""
         config_wifi5ghzSupport config_wifi6ghzSupport config_wifiAllowMultipleNetworksOnSameAwareNdi
@@ -75,9 +80,8 @@ VERIFIED_A17 = {
 GONE_IN_A17 = {"config_dozeAfterScreenOff", "config_globallyDisabledComponents", "config_ntpServer",
                "config_bluetooth_le_peripheral_mode_supported",
                "config_lockscreenAntiFalsingClassifierEnabled", "config_gesture_settings_enabled"}
-# Not set yet: the color modes (their IDs need the device) and the stock nits
-# curve (no nits-to-backlight map), see docs/OVERLAYS.md.
-DEFERRED = {"config_availableColorModes", "config_autoBrightnessDisplayValuesNits"}
+# Not set yet: the stock nits curve (no nits-to-backlight map), see docs/OVERLAYS.md.
+DEFERRED = {"config_autoBrightnessDisplayValuesNits"}
 
 
 def overlays(root):
