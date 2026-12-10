@@ -400,6 +400,16 @@ FIXUPS = {
         (0x2f5ee, "5f636c6f6e6500", "00000000000000"),
         (0xbbea8, "63fbfff063bc2a91", "a3fbfff063cc3891"),
     ])],
+    # Snapdragon color (STC) libraries of the composer: the QDCM stage alone.
+    # It loads the panel calibration (qdcm_calib_data_<panel>.json) through
+    # libqdcm-json-mode-parser and gives the color modes and render intents
+    # to SurfaceFlinger. The stock second stage, libmi-stc-HW-modulate, links
+    # the MIUI eye-care and XML libraries of the excluded vendor.xiaomi
+    # display feature stack and is not shipped.
+    "vendor/etc/snapdragon_color_libs_config.xml": [
+        ("regex_replace",
+         r"^[ \t]*<Library>\n[ \t]*<Name>libmi-stc-HW-modulate\.so</Name>\n"
+         r"[ \t]*<ProcessingOrder>2</ProcessingOrder>\n[ \t]*</Library>\n", "")],
     "vendor/etc/media_codecs_cape.xml": [
         ("regex_replace", r'^[ \t]*<Include href="media_codecs_google_(audio|c2|telephony)\.xml" ?/>\r?\n', "")],
     # tinyxml2: the Android 12 build (libtxml2v31, Android.bp) instead of the

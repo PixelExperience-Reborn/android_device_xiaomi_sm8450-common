@@ -64,6 +64,14 @@ Android 17 настраивает устройство через ресурсы
   256 (`config_displayWhiteBalanceDisplayPrimaries`) пересчитаны в XYZ из
   координат того же режима: красный 0.674/0.322, зелёный 0.268/0.690, синий
   0.150/0.060, белый D65.
+  Композер читает эту калибровку через свою цепочку Snapdragon color:
+  `snapdragon_color_libs_config.xml` → `libsnapdragoncolor-qdcm` →
+  `libqdcm-json-mode-parser` и `libqdcm-algo`. Без них HWC отдаёт только
+  `ColorMode::NATIVE` с intent 0 (так было в ранней сборке: dumpsys
+  SurfaceFlinger, «color modes supported: mode: 0 RIs { 0 }», в SDM
+  «gamut 255 gamma 255 intent 65535»), и режимы 1 и 256 не работают.
+  Второй этап стока, `libmi-stc-HW-modulate` (стек display feature Xiaomi),
+  из конфигурации убран: он не поставляется.
 
 ## Что пока не задано и почему
 
