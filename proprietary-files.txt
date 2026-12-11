@@ -839,6 +839,9 @@ vendor/etc/init/android.hardware.usb@1.2-service-qti.rc|1623f94335767da270a7d43d
 # === Audio: primary and sound trigger HAL modules, AGM IPC, effects ===
 # Loaded by the AOSP 17 audio service (android.hardware.audio@7.0-impl); 64-bit as the stock audio service.
 # Loaded by name (dlopen) by the listed blobs, with their dependencies (stock OS3.0.8.0).
+# libbluetooth_audio_session, the HIDL Bluetooth audio session btaudio_offload_if
+# (A2DP offload of PAL) links, is built from source: on Android 17 it forwards
+# the session to the AIDL Bluetooth Audio provider (common.mk).
 vendor/bin/hw/vendor.qti.hardware.AGMIPC@1.0-service|ece010067c410e6275845cada7dd13b6f80f654ca8648eadf011d90e9284ae0b
 vendor/etc/card-defs.xml|aac84e3096028909dd73c020300448968c503ce6e75db44e9ea517f770cc60c3
 vendor/etc/init/vendor.qti.hardware.AGMIPC@1.0-service.rc|119d0921c97ea572f2307712ee076595c90b6bf90df28a427b2f22ef97f0f30c
@@ -859,7 +862,6 @@ vendor/lib64/libaudiocloudctrl.so|9e41de387bfae3e1da1aa454065cc4f114aa5777e06bca
 vendor/lib64/libaudioroute_ext.so|fcb20f9dcf2ac5950abcc0935b5df147067e2bbd42d385b21ed31cdd8f829b56
 vendor/lib64/libawcal.so|9c421c7397974ade848e6326ca8d861373d2cb5edea849aa91c055439e46bbe7
 vendor/lib64/libbatterylistener.so|0d56c8c20ff2d5d611225063931a30b4d8270e058a8267df4823206e75b3b7e1
-vendor/lib64/libbluetooth_audio_session.so|e7b573dd2c8fe486a57eaad311877b1c285716f4a7f8d97888895b54757c4275
 vendor/lib64/libbluetooth_audio_session_qti.so|7d3d6dd33732b1b177291aeb94b243e5e12d95d9711579e2131934b61a2a65ef
 vendor/lib64/libbluetooth_audio_session_qti_2_1.so|0dee3e1b2d81270a536146d94158af7686fb89327aeb6bd457c9bd0804d04f35
 vendor/lib64/libfmpal.so|a5965cc0185b840f89a01e602dcd61c2306bf95e66196fe73e297411665fde3d

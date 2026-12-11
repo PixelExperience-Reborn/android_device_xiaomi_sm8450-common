@@ -66,7 +66,7 @@ VINTF (`vintf_fragments` модулей).
 | audio / effect / soundtrigger | HIDL 7.0 / 7.0 / 2.3 | HIDL 7.0–7.1 / 7.0 / 2.3 | служба аудио AOSP 17 (`android.hardware.audio.service`, 64 бит) со стоковыми `audio.primary.taro`, `sound_trigger.primary.taro` и эффектами; `vendor.qti.hardware.pal` не регистрируется (PAL работает внутри процесса HAL) |
 | AGM | `vendor.qti.hardware.AGMIPC` 1.0 | — (vendor) | сток |
 | bluetooth (HCI) | HIDL 1.0 | HIDL 1.0–1.1 | сток (служба + passthrough `bluetooth@1.0-impl-qti`, `btconfigstore@2.0-impl`) |
-| bluetooth.audio | HIDL 2.0 | **только AIDL 2** | из исходников: AIDL Bluetooth Audio |
+| bluetooth.audio | HIDL 2.0 | **только AIDL 2** | из исходников: AIDL `android.hardware.bluetooth.audio-impl` (v6, свой VINTF-фрагмент) внутри службы аудио; офлоад A2DP — стоковый PAL (`btaudio_offload_if`) через `libbluetooth_audio_session` из исходников (на A17 передаёт сессию AIDL-провайдеру); слуховые аппараты — `audio.bluetooth.default` (модуль `bluetooth` аудиополитики) |
 | wifi | HIDL 1.5 | HIDL 1.3–1.6 | сток |
 | wifi.supplicant / hostapd | HIDL 1.4 / 1.3 | **только AIDL** | из исходников: `wpa_supplicant`/`hostapd` AOSP 17 (Soong) + `lib_driver_cmd_qcwcn` из `hardware/qcom/wlan/wcn6740` (Soong-модуль; legacy — только Android.mk, Soong его не видит); rc супликанта — `WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY`; конфиги — стоковые |
 | radio / radio.config | HIDL 1.6 + ISap 1.2 / config 1.3 | те же | сток (QCRIL `libqcrilNr`), телефония A17 поддерживает HIDL 1.6 |

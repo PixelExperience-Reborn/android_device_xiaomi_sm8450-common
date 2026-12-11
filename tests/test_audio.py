@@ -36,5 +36,37 @@ class AudioPolicyFilesTest(unittest.TestCase):
         self.assertFalse({"audio_policy_volumes.xml", "aosp_audio_policy_volumes.xml"} & packages)
 
 
+class BluetoothAudioTest(unittest.TestCase):
+    """Android 17 accepts only the AIDL Bluetooth Audio HAL at level 7: the
+    AOSP provider runs in the audio service, the stock PAL offloads A2DP
+    through the HIDL session library built from source, which forwards it to
+    the AIDL provider."""
+
+    def setUp(self):
+        self.common = (ROOT / "common.mk").read_text()
+        self.listed = (ROOT / "proprietary-files.txt").read_text()
+
+    def test_provider_session_and_module_are_built_64_bit(self):
+        for module in ("android.hardware.bluetooth.audio-impl", "audio.bluetooth.default",
+                       "libbluetooth_audio_session"):
+            self.assertRegex(self.common, rf"(?m)^\s+{re.escape(module)}:64( \\)?$", module)
+
+    def test_stock_hidl_session_is_not_shipped(self):
+        self.assertNotIn("vendor/lib64/libbluetooth_audio_session.so|", self.listed)
+        # The PAL offload library that links it stays stock.
+        self.assertIn("vendor/lib64/btaudio_offload_if.so|", self.listed)
+
+    def test_audio_service_is_64_bit(self):
+        # The provider is loaded into the audio service: same ABI as the
+        # stock PAL and btaudio_offload_if (lib64 only).
+        self.assertIn("$(call soong_config_set,android_hardware_audio,run_64bit,true)", self.common)
+
+    def test_a2dp_offload_is_on_as_in_stock(self):
+        vendor = (ROOT / "vendor.prop").read_text()
+        for line in ("ro.bluetooth.a2dp_offload.supported=true",
+                     "persist.bluetooth.a2dp_offload.disabled=false"):
+            self.assertRegex(vendor, rf"(?m)^{re.escape(line)}$")
+
+
 if __name__ == "__main__":
     unittest.main()

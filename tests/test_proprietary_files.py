@@ -63,6 +63,12 @@ SOURCE_BUILT = {
     "android.hardware.sensors@2.1-service.multihal", "android.hardware.sensors@2.1-service-multihal.rc",
     # AOSP 17 HAL service wrappers and modules
     "audio.r_submix.default.so", "audio.usb.default.so", "audio.bluetooth.default.so",
+    # The HIDL Bluetooth audio session of the stock btaudio_offload_if (PAL A2DP
+    # offload): the Android 17 one forwards it to the AIDL provider, the stock
+    # copy knows only the HIDL providers Android 17 does not accept at level 7.
+    # Its exports (BluetoothAudioSession, BluetoothAudioSessionInstance,
+    # PortStatusCallbacks with two callbacks) are the same in both.
+    "libbluetooth_audio_session.so",
 }
 
 

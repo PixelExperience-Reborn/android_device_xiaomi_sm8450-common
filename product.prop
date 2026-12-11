@@ -1,0 +1,31 @@
+# Bluetooth profiles of the stock OS3.0.8.0 (product/etc/build.prop and
+# system_ext/etc/build.prop). The Android 17 Bluetooth stack (com.android.bt)
+# starts a profile only when its bluetooth.profile.*.enabled property is true
+# (AdapterService Config: BluetoothProperties.isProfile*Enabled().orElse(false),
+# only GATT defaults to on): without them A2DP, HFP and AVRCP are off and
+# headphones neither play media nor take calls. LE Audio is off as in stock.
+# ASHA (bluetooth.profile.asha.central.enabled) is in vendor.prop, as in the
+# stock vendor.
+bluetooth.profile.a2dp.source.enabled=true
+bluetooth.profile.avrcp.controller.enabled=false
+bluetooth.profile.avrcp.target.enabled=true
+bluetooth.profile.bap.broadcast.assist.enabled=false
+bluetooth.profile.bap.broadcast.source.enabled=false
+bluetooth.profile.bap.unicast.client.enabled=false
+bluetooth.profile.bas.client.enabled=true
+bluetooth.profile.ccp.server.enabled=false
+bluetooth.profile.csip.set_coordinator.enabled=false
+bluetooth.profile.gatt.enabled=true
+bluetooth.profile.hap.client.enabled=false
+bluetooth.profile.hfp.ag.enabled=true
+bluetooth.profile.hid.device.enabled=true
+bluetooth.profile.hid.host.enabled=true
+bluetooth.profile.map.server.enabled=true
+bluetooth.profile.mcp.server.enabled=false
+bluetooth.profile.opp.enabled=true
+bluetooth.profile.pan.nap.enabled=true
+bluetooth.profile.pan.panu.enabled=true
+bluetooth.profile.pbap.server.enabled=true
+bluetooth.profile.pbap.sim.enabled=true
+bluetooth.profile.sap.server.enabled=false
+bluetooth.profile.vcp.controller.enabled=false

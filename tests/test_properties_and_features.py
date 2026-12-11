@@ -137,5 +137,45 @@ class FeaturesTest(unittest.TestCase):
         self.assertIn("android.hardware.hardware_keystore_V1.xml", self.common)
 
 
+class BluetoothProfilesTest(unittest.TestCase):
+    """The Android 17 Bluetooth stack starts a profile only when its
+    bluetooth.profile.*.enabled property is true (GATT alone defaults to on),
+    so product.prop carries the profiles of the stock product and system_ext."""
+
+    def setUp(self):
+        self.product = read_props("product.prop")
+        self.vendor = read_props("vendor.prop")
+
+    def test_audio_profiles_are_on(self):
+        for profile in ("a2dp.source", "avrcp.target", "hfp.ag"):
+            self.assertEqual(self.product.get(f"bluetooth.profile.{profile}.enabled"), "true", profile)
+        self.assertEqual(self.vendor.get("bluetooth.profile.asha.central.enabled"), "true")
+        # LE Audio is off as in stock.
+        for profile in ("bap.unicast.client", "bap.broadcast.source", "bap.broadcast.assist",
+                        "csip.set_coordinator", "vcp.controller", "hap.client"):
+            self.assertEqual(self.product.get(f"bluetooth.profile.{profile}.enabled"), "false", profile)
+
+    def test_only_bluetooth_profiles_once(self):
+        for key in self.product:
+            self.assertRegex(key, r"^bluetooth\.profile\.[a-z0-9_.]+\.enabled$")
+        self.assertFalse(set(self.product) & (set(self.vendor) | set(read_props("odm.prop"))))
+
+    def test_board_config_wires_product_prop(self):
+        board = (ROOT / "BoardConfigCommon.mk").read_text()
+        self.assertIn("TARGET_PRODUCT_PROP += $(COMMON_PATH)/product.prop", board)
+
+    def test_values_are_the_stock_ones(self):
+        if STOCK is None:
+            self.skipTest("needs the extracted stock partitions (MONDRIAN_STOCK_FS)")
+        stock = {}
+        for name in ("product/etc/build.prop", "system_ext/etc/build.prop"):
+            for line in (STOCK / name).read_text(errors="replace").splitlines():
+                key, sep, value = line.strip().partition("=")
+                if sep and key.startswith("bluetooth.profile."):
+                    stock[key] = value
+        stock.pop("bluetooth.profile.asha.central.enabled")
+        self.assertEqual(self.product, stock)
+
+
 if __name__ == "__main__":
     unittest.main()

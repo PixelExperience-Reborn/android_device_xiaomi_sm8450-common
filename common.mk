@@ -220,6 +220,22 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     device/xiaomi/sm8450-common/rootdir/etc/init/android.hardware.audio.service_sm8450.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.audio.service_sm8450.rc
 
+# Bluetooth audio. Android 17 accepts only the AIDL Bluetooth Audio HAL at
+# level 7, not the stock HIDL 2.0 one: the AOSP provider
+# (android.hardware.bluetooth.audio-impl, with its VINTF fragment) runs in the
+# audio service, which loads it (createIBluetoothAudioProviderFactory), and the
+# Bluetooth stack opens its A2DP and hearing aid sessions there. A2DP is
+# offloaded to the DSP as in stock: PAL (btaudio_offload_if) drives the A2DP
+# session through libbluetooth_audio_session, which on Android 17 forwards it
+# to the AIDL provider (HidlToAidlMiddleware), so it is built from source
+# instead of the stock HIDL-only copy. audio.bluetooth.default is the
+# "bluetooth" module of the audio policy (hearing aids). 64-bit like the audio
+# service.
+PRODUCT_PACKAGES += \
+    android.hardware.bluetooth.audio-impl:64 \
+    audio.bluetooth.default:64 \
+    libbluetooth_audio_session:64
+
 # Boot control: the Qualcomm AIDL boot control HAL, built from
 # hardware/qcom-caf/bootctrl (LineageOS lineage-24.0-caf): A/B slots in the
 # GPT attributes and the UFS boot LUN (ufs-bsg), in Android (update_engine)

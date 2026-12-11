@@ -172,6 +172,8 @@ VENDOR_SECURITY_PATCH := 2026-02-01
 # read (vendor.prop, odm.prop); devices append their own vendor.prop.
 TARGET_VENDOR_PROP += $(COMMON_PATH)/vendor.prop
 TARGET_ODM_PROP += $(COMMON_PATH)/odm.prop
+# The Bluetooth profiles of the stock product and system_ext (product.prop).
+TARGET_PRODUCT_PROP += $(COMMON_PATH)/product.prop
 
 # VINTF: the device manifest at FCM target level 7 (HALs of the stock
 # services this build ships; HALs built from source add their own
