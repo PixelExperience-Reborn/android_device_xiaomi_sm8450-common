@@ -8,8 +8,9 @@ stock OS3.0.8.0 compiled policy (vendor/etc/selinux of the official OTA), only
 what the services this build ships need:
 
 * the domain and executable types the stock policy defines (with the HAL
-  server attributes it gives them), the transitions from init, and the
-  vendor shell transition of the platform scripts;
+  server attributes it gives them, and the vendor HAL attributes, such as
+  Dolby's hal_dms, that AOSP does not define), the transitions from init, and
+  the vendor shell transition of the platform scripts;
 * the stock file contexts of their executables;
 * the stock hwservice/service contexts of the HALs our VINTF manifests declare;
 * the file types our fstabs and init scripts mount with ``context=`` (the modem,
@@ -59,6 +60,10 @@ def aosp_types(aosp):
             text = f.read_text()
             types.update(re.findall(r"(?m)^\s*type\s+(\w+)", text))
     return types
+
+
+def aosp_hal_attributes(aosp):
+    return set(re.findall(r"(?m)^\s*hal_attribute\((\w+)\)", (aosp / "public" / "attributes").read_text()))
 
 
 def aosp_contexts(aosp, name):
@@ -160,6 +165,8 @@ def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, 
     files = listed(tree)
     te, fcl, hwl, scl = [], [], [], []
     declared = set()
+    # HAL attributes AOSP or the common tree (as hal_<name> in platform_types) already define.
+    hal_attrs = aosp_hal_attributes(aosp) | {t[len("hal_"):] for t in platform_types if t.startswith("hal_")}
 
     def declare(t, kind):
         if t in platform_types or t in declared or t not in stock.types:
@@ -170,9 +177,12 @@ def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, 
         elif kind == "domain":
             te.append(f"type {t}, domain;")
             for attr in sorted(stock.attrs.get(t, ())):
-                m = re.fullmatch(r"(hal_\w+)_server", attr)
+                m = re.fullmatch(r"hal_(\w+)_server", attr)
                 if m:
-                    te.append(f"hal_server_domain({t}, {m[1]})")
+                    if m[1] not in hal_attrs:
+                        hal_attrs.add(m[1])
+                        te.append(f"hal_attribute({m[1]})")
+                    te.append(f"hal_server_domain({t}, hal_{m[1]})")
         elif kind == "hwservice":
             te.append(f"type {t}, hwservice_manager_type;")
         elif kind == "service":
@@ -259,9 +269,10 @@ def main():
     stale = []
     for tree in trees:
         outputs = generate(tree, stock, args.stock, args.aosp, types | set(common_out), fc_keys, hw_keys, sc_keys)
-        # Types the common tree declares are not redeclared by the device tree.
+        # Types and HAL attributes the common tree declares are not redeclared by the device tree.
         common_out.update({t: 1 for f, text in outputs.items() if f.name == "bringup.te"
-                           for t in re.findall(r"(?m)^type (\w+)", text)})
+                           for t in re.findall(r"(?m)^type (\w+)", text)
+                           + ["hal_" + a for a in re.findall(r"(?m)^hal_attribute\((\w+)\)", text)]})
         for path, text in outputs.items():
             if args.check:
                 if not path.exists() or path.read_text() != text:

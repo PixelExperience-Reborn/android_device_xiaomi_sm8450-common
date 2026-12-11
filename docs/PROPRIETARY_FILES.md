@@ -66,15 +66,19 @@ system side.
 
 | List | Files | Size |
 | --- | --- | --- |
-| `sm8450-common/proprietary-files.txt` (Qualcomm SoC stack) | 705 | 242 MB |
-| `mondrian/proprietary-files.txt` (device-specific, incl. one `odm` file) | 899 | 1195 MB |
+| `sm8450-common/proprietary-files.txt` (Qualcomm SoC stack) | 852 | 303 MB |
+| `mondrian/proprietary-files.txt` (device-specific, incl. one `odm` file) | 968 | 1171 MB |
 
 Deliberately excluded: the MIUI camera app engine (`libmialgoengine`,
 `com.xiaomi.plugin.*`, `campostproc`, `camera.xiaomi.so`), DPM,
-WiFi Display, Perf/IOP, Soter, Mlipay, Trusted UI, Dolby, VPP, XR tracking,
+WiFi Display, Perf/IOP, Soter, Mlipay, Trusted UI, MiSound, VPP, XR tracking,
 diagnostics, factory tests and the `vendor.xiaomi.*` services. Client
 libraries the radio stack links directly (for example `libcneapiclient`)
 stay, because their users cannot load without them.
+
+Dolby (the Atmos media service and effects, the AC-3/E-AC-3/AC-4 OMX
+decoders and Dolby Vision) is the stock set of the device and is listed in
+`mondrian/proprietary-files.txt`, not here.
 
 IMS (VoLTE, video calling, Wi-Fi calling) adds the stock Qualcomm apps and
 libraries of system_ext and product, one library of the system image and

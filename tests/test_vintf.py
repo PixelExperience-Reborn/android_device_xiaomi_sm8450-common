@@ -47,6 +47,8 @@ LEVEL7 = [
     ("aidl", "android.hardware.light", "ILights", ["1-2"], ["default"]),
     ("hidl", "android.hardware.media.c2", "IComponentStore", ["1.0-2"],
      ["software", "~default[0-9]*", "~vendor[0-9]*_software"]),
+    ("hidl", "android.hardware.media.omx", "IOmx", ["1.0"], ["default"]),
+    ("hidl", "android.hardware.media.omx", "IOmxStore", ["1.0"], ["default"]),
     ("aidl", "android.hardware.memtrack", "IMemtrack", ["1"], ["default"]),
     ("hidl", "android.hardware.radio", "ISap", ["1.2"], ["slot1", "slot2"]),
     ("hidl", "android.hardware.radio", "IRadio", ["1.6"], ["slot1", "slot2", "slot3"]),
@@ -178,7 +180,8 @@ BUILT = {
     "android.hardware.soundtrigger": ["android.hardware.soundtrigger@2.3-impl"],
 }
 # Stock HALs Android 17 does not accept at level 7, or that come from source
-# with their own VINTF fragments, or that this build does not ship.
+# with their own VINTF fragments, or that this build does not ship. The Dolby
+# services and the OMX service of the Dolby decoders are mondrian's.
 NOT_DECLARED = [
     ("hidl", r"android\.hardware\.health"), ("hidl", r"android\.hardware\.bluetooth\.audio"),
     ("hidl", r"android\.hardware\.wifi\.(supplicant|hostapd)"), ("hidl", r"android\.hardware\.ir"),
@@ -188,8 +191,8 @@ NOT_DECLARED = [
     ("hidl", r"android\.hardware\.(boot|sensors)"),
     ("aidl", r"android\.hardware\.power"), ("aidl", r"android\.hardware\.vibrator"),
     ("aidl", r"android\.hardware\.thermal"), ("hidl", r"android\.hardware\.thermal"),
-    ("hidl", r"android\.hardware\.(dumpstate|media\.omx|atrace|keymaster)"),
-    (None, r"vendor\.(dolby|nxp)\..*"), (None, r"vendor\.xiaomi\.(?!hardware\.fingerprintextension$).*"),
+    ("hidl", r"android\.hardware\.(dumpstate|atrace|keymaster)"),
+    (None, r"vendor\.nxp\..*"), (None, r"vendor\.xiaomi\.(?!hardware\.fingerprintextension$).*"),
     (None, r"com\.dsi\..*"),
     (None, r"vendor\.qti\.hardware\.(eid|qccvndhal|wifidisplaysession|fm|bluetooth_sar|soter|tui_comm|vpp|qxr)"),
 ]
@@ -262,6 +265,9 @@ def accepts(entries, fmt, name, version, interface, instance):
 class VintfTest(unittest.TestCase):
     MANIFEST = ROOT / "vintf/manifest.xml"
     FCM = ROOT / "vintf/framework_compatibility_matrix.xml"
+    # (format, package, interface, instance) of AOSP packages that the level 7
+    # matrix does not accept and the framework matrix extension adds.
+    ANDROID_EXTENSIONS = frozenset()
 
     def setUp(self):
         self.root, self.instances = manifest_instances(self.MANIFEST)
@@ -290,7 +296,8 @@ class VintfTest(unittest.TestCase):
     def test_every_instance_is_in_a_framework_matrix(self):
         for fmt, name, version, interface, instance in self.instances:
             with self.subTest(name=name, version=version, instance=instance):
-                if not name.startswith("android."):
+                if not name.startswith("android.") or \
+                        (fmt, name, interface, instance) in self.ANDROID_EXTENSIONS:
                     self.assertTrue(accepts(self.fcm, fmt, name, version, interface, instance))
                     continue
                 ok = accepts(LEVEL7, fmt, name, version, interface, instance)
@@ -299,11 +306,13 @@ class VintfTest(unittest.TestCase):
                 self.assertTrue(ok)
 
     def test_framework_matrix_extension_matches_the_manifest(self):
-        declared = {(f, n, i, x) for f, n, _, i, x in self.instances if not n.startswith("android.")}
+        declared = {(f, n, i, x) for f, n, _, i, x in self.instances
+                    if not n.startswith("android.") or (f, n, i, x) in self.ANDROID_EXTENSIONS}
         in_fcm = {(f, n, i, x) for f, n, i, _, xs in self.fcm for x in xs}
         self.assertEqual(declared, in_fcm)
         for fmt, name, interface, versions, instances in self.fcm:
-            self.assertFalse(name.startswith("android."), name)
+            if name.startswith("android."):
+                self.assertTrue({(fmt, name, interface, x) for x in instances} <= self.ANDROID_EXTENSIONS, name)
             for v in versions:
                 ver = version_range(v, fmt)
                 self.assertEqual(ver[1], ver[2], (name, v))

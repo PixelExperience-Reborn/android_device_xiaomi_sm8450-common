@@ -83,14 +83,16 @@ VINTF (`vintf_fragments` модулей).
 | gnss | AIDL **v1** + HIDL 2.1 в одной службе | AIDL **2** / HIDL 2.0–2.1 | сток, объявлен **только HIDL 1.1/2.1** (+ passthrough `gnss@2.1-impl-qti`). AIDL v1 уровень 7 не принимает; служба при отказе регистрации AIDL пишет ошибку и продолжает с HIDL 2.1 |
 | sensors | HIDL 2.1 multihal | HIDL 2.0–2.1 | служба multihal AOSP 17 из исходников с её фрагментом VINTF и rc поверх неё (`override`: стоковый сокет `audio_us_socket_1` ультразвукового датчика приближения); подмодули стоковые (`sensors.ssc`, `sensors.touch.detect`, `hals.conf`) |
 | camera.provider | HIDL 2.7 `legacy/1` (+ `external/0`) | HIDL 2.4–2.7 | сток, только `legacy/1` (внешнюю камеру никто не обслуживает); плюс `camera.postproc` и `camera.aon` |
-| media.c2 | HIDL 1.0 `default` (+ `dolby`, `software`) | HIDL 1.0–1.2 | сток, только `default` (`software` — APEX swcodec, Dolby не ставим) |
+| media.c2 | HIDL 1.0 `default` (+ `dolby`, `software`) | HIDL 1.0–1.2 | сток: `default` здесь; `dolby` (Dolby Vision, `dolbycodec2`) объявляет mondrian с расширением матрицы устройства; `software` — APEX swcodec |
 | light | AIDL v1 | AIDL 1–2 | сток |
 | memtrack | AIDL v1 | AIDL 1 | сток |
 | perf, capabilityconfigstore, servicetracker, limits, dsp, qseecom, qteeconnector | — (vendor) | — | сток (с passthrough-реализациями, где служба их грузит) |
 | vibrator | AIDL, экземпляр **`vibratorfeature`** | AIDL 1–2 (`default`) | из исходников: `vendor.qti.hardware.vibrator.service` (`vendor/qcom/opensource/vibrator`, AIDL 2, `IVibrator/default`) на стоковом драйвере `qcom-hv-haptics` (EV_FF, vendor_dlkm), библиотека эффектов `libqtivibratoreffect` базы PE; служба Xiaomi `vibratorfeature` не ставится |
 | biometrics.fingerprint | HIDL 2.1 + расширения Xiaomi | HIDL 2.1–2.3 / AIDL 2 | этап C: AIDL UDFPS поверх стокового `mfp-daemon` |
 | ir | HIDL 1.0 | **только AIDL 1** | этап C: AIDL IR (`/dev/ir_spi`) |
-| dumpstate, atrace, media.omx | HIDL | — | не ставим |
+| media.omx | HIDL 1.0 `default` | HIDL 1.0 | в mondrian: служба AOSP `android.hardware.media.omx@1.0-service` с OMX-плагином Dolby (AC-3, E-AC-3, AC-4) |
+| vendor.dolby.hardware.dms | HIDL 2.0 `default` | — (матрица устройства) | в mondrian: стоковая служба Dolby Atmos |
+| dumpstate, atrace | HIDL | — | не ставим |
 
 ## Не объявлено, хотя есть в стоке
 
@@ -100,7 +102,7 @@ VINTF (`vintf_fragments` модулей).
 - `eid`, DPM, `wifidisplaysession`, FM, ANT,
   Bluetooth SAR, `qccvndhal`, `soter`, `tui_comm`, `vpp`, `qxr`, `diaghal`,
   `sensorscalibrate`, `alarm`.
-- Все `vendor.xiaomi.*`, `vendor.dolby.*`, `vendor.nxp.*`.
+- Все `vendor.xiaomi.*`, `vendor.nxp.*`.
 
 ## Правила
 
