@@ -43,6 +43,8 @@ VERIFIED_A17 = {
     """.split()) | {
         # PixelExperience-Reborn frameworks/base (ColorDisplayService display calibration)
         "config_displayCalibrationNativeColorModes",
+        # PixelExperience-Reborn frameworks/base (DisplayModeDirector doze refresh rate cap)
+        "config_maxRefreshRateInDoze",
     },
     "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding",
                              "quick_settings_tiles_stock", "quick_settings_tiles_default",
