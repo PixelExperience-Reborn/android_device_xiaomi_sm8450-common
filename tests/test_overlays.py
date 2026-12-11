@@ -36,7 +36,7 @@ VERIFIED_A17 = {
         config_screenBrightnessSettingMaximumFloat config_screenBrightnessSettingMinimumFloat
         config_setColorTransformAccelerated config_showNavigationBar config_sms_enabled_locking_shift_tables
         config_sms_enabled_single_shift_tables config_stkNoAlphaUsrCnf config_supportAudioSourceUnprocessed
-        config_supportDoubleTapWake
+        config_supportDoubleTapSleep config_supportDoubleTapWake
         config_switch_phone_on_voice_reg_state_change config_telephony5gNonStandalone config_telephony5gStandalone
         config_unplugTurnsOnScreen config_voice_data_sms_auto_fallback config_wifiDisplaySupportsProtectedBuffers
         rounded_corner_radius rounded_corner_radius_bottom rounded_corner_radius_top skip_restoring_network_selection
