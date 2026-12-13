@@ -1,5 +1,6 @@
 """Audio policy files of AOSP that the device audio policy includes."""
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -61,6 +62,16 @@ class BluetoothAudioTest(unittest.TestCase):
         # stream starts; without them the DSP encoder is not configured.
         for lib in ("lib_bt_aptx.so", "lib_bt_ble.so", "lib_bt_bundle.so", "lib_bt_lhdc.so"):
             self.assertIn(f"vendor/lib64/{lib}|", self.listed)
+
+    def test_primary_hal_gets_the_android_12_ahandler(self):
+        # The AudioDevice EventHandler of the stock primary HAL posts the
+        # spatial audio state to the ADSP; with the Android 17 AHandler it
+        # spins at 100% CPU without delivering a message.
+        sys.path.insert(0, str(ROOT / "tools"))
+        from blob_fixups import FIXUPS
+        self.assertIn("vendor/lib64/hw/audio.primary.taro.so|", self.listed)
+        self.assertIn(("replace_needed", "libstagefright_foundation.so", "libsfoundation_v31.so"),
+                      FIXUPS["vendor/lib64/hw/audio.primary.taro.so"])
 
     def test_audio_service_is_64_bit(self):
         # The provider is loaded into the audio service: same ABI as the

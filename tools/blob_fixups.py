@@ -443,10 +443,13 @@ FIXUPS = {
     # FodEngineCore, and the ALooper threads of the Dolby effect (QdspDriver
     # EventHandler in the audio service) and of the Dolby service
     # (DolbyManagerService EventHandler) spin at 100% CPU without delivering a
-    # message, so no Dolby parameter reaches the DSP.
+    # message, so no Dolby parameter reaches the DSP. The same happens to the
+    # AudioDevice EventHandler of the primary audio HAL, which posts the
+    # spatial audio direction and state to the ADSP.
     **{entry: [("replace_needed", "libstagefright_foundation.so", "libsfoundation_v31.so")]
        for entry in (
            "vendor/bin/hw/mfp-daemon",
+           "vendor/lib64/hw/audio.primary.taro.so",
            "vendor/lib64/libdlbdsservice.so",
            "vendor/lib64/soundfx/libhwdap.so",
        )},
