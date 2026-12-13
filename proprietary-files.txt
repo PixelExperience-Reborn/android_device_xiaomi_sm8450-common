@@ -849,6 +849,13 @@ vendor/lib64/btaudio_offload_if.so|73d669b3c7f523d14caa4059fecba8f4ce46aeec186f2
 vendor/lib64/hw/audio.primary.taro.so|ee96a34ba56b2903a85b9b95b9694ea3caf43ab6c8ca18215db956144c8464c8
 vendor/lib64/hw/gyro_fusion_interface.so|29e059ec8e78dcf8ebc97a3703dc8dab01b8b868991b74c2e08343631ec72c0b
 vendor/lib64/hw/sound_trigger.primary.taro.so|1d08244b1bb0fe6e2cbaf64feefe46f4cfad619d4840b7ceb578021843512896
+# A2DP and LE audio encoder plugins of PAL: resourcemanager_*.xml maps each codec to
+# one (SBC, AAC, LDAC: lib_bt_bundle; aptX: lib_bt_aptx; LHDC: lib_bt_lhdc; LC3: lib_bt_ble),
+# which PAL loads by name (dlopen) to configure the DSP encoder when a stream starts.
+vendor/lib64/lib_bt_aptx.so|0dad008047f2131a28e8800ef4dff2727f04ed8b93f8b65b73a21324cfd9c6ee
+vendor/lib64/lib_bt_ble.so|c4ce7de378b1e1ed9d39d3d7fda71aa353860d89942b8b4b9db74b2627831df1
+vendor/lib64/lib_bt_bundle.so|aec893cbdcd3f70558401eccd25f8a3e58bfa1b10496c8d6de2342d45e8fa57f
+vendor/lib64/lib_bt_lhdc.so|de7d1455b88fb406048c274de8d23d650a16d7ca969fb88d3416d8013f0b218d
 vendor/lib64/libadm.so|834ec9c4ade5b37ecdd83285371eade0fc0db4d2a3fa935f2c0b2a5d81772d29
 vendor/lib64/libagm.so|7999f361fb6c986f738fc00255d8a988e6763f26a2efb0a8a3316568cbe56f11
 vendor/lib64/libagm_compress_plugin.so|ab1256218639291c158f941343c5297949c4ee5a8b54c7e022631210be22cd89

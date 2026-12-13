@@ -56,6 +56,12 @@ class BluetoothAudioTest(unittest.TestCase):
         # The PAL offload library that links it stays stock.
         self.assertIn("vendor/lib64/btaudio_offload_if.so|", self.listed)
 
+    def test_stock_encoder_plugins_are_shipped(self):
+        # PAL loads the A2DP and LE audio encoder plugins by name when a
+        # stream starts; without them the DSP encoder is not configured.
+        for lib in ("lib_bt_aptx.so", "lib_bt_ble.so", "lib_bt_bundle.so", "lib_bt_lhdc.so"):
+            self.assertIn(f"vendor/lib64/{lib}|", self.listed)
+
     def test_audio_service_is_64_bit(self):
         # The provider is loaded into the audio service: same ABI as the
         # stock PAL and btaudio_offload_if (lib64 only).

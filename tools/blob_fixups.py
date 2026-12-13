@@ -438,10 +438,18 @@ FIXUPS = {
            "vendor/lib64/libmmhardware.so",
        )},
     # libstagefright_foundation: the Android 12 build (libsfoundation_v31),
-    # whose AHandler is the size the daemon's handlers derive from; the
-    # Android 17 one locks a Mutex inside the subclass fields of FodEngineCore.
-    "vendor/bin/hw/mfp-daemon": [
-        ("replace_needed", "libstagefright_foundation.so", "libsfoundation_v31.so")],
+    # whose AHandler is the size the handlers of these blobs derive from. With
+    # the Android 17 one, mfp-daemon locks a Mutex inside the subclass fields of
+    # FodEngineCore, and the ALooper threads of the Dolby effect (QdspDriver
+    # EventHandler in the audio service) and of the Dolby service
+    # (DolbyManagerService EventHandler) spin at 100% CPU without delivering a
+    # message, so no Dolby parameter reaches the DSP.
+    **{entry: [("replace_needed", "libstagefright_foundation.so", "libsfoundation_v31.so")]
+       for entry in (
+           "vendor/bin/hw/mfp-daemon",
+           "vendor/lib64/libdlbdsservice.so",
+           "vendor/lib64/soundfx/libhwdap.so",
+       )},
 }
 
 _OPERATIONS = {"add_needed": add_needed, "unversion_imports": unversion_imports,
