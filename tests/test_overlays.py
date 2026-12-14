@@ -172,6 +172,18 @@ class OverlayTest(unittest.TestCase):
                 if config.get(attr) is not None:
                     self.assertRegex(config.get(attr), r"^\d{2,3}$")
 
+    def test_lte_plus_icon_is_shown_for_every_carrier(self):
+        """Android hides the LTE+ icon of carrier aggregation unless the carrier
+        config clears hide_lte_plus_data_icon_bool; the default block (no mcc)
+        clears it and no carrier sets it back."""
+        root = ET.parse(ROOT / "overlay/CarrierConfigResSm8450/res/xml/vendor.xml").getroot()
+        default = [c for c in root.findall("carrier_config") if c.get("mcc") is None][0]
+        self.assertEqual(default.find("boolean[@name='hide_lte_plus_data_icon_bool']")
+                         .get("value"), "false")
+        for e in root.iter("boolean"):
+            if e.get("name") == "hide_lte_plus_data_icon_bool":
+                self.assertEqual(e.get("value"), "false")
+
     def test_mcc_overrides_are_complete(self):
         directory = ROOT / "overlay/FrameworksResSm8450/res"
         for d in directory.glob("values-mcc*"):

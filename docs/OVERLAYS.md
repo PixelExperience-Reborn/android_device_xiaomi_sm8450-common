@@ -10,7 +10,7 @@ Android 17 настраивает устройство через ресурсы
 | `SystemUIResSm8450` | vendor | SystemUI | дисплей поддерживает состояния doze |
 | `SettingsResSm8450` | vendor | Settings | время ручного поиска сети модемом |
 | `TelephonyResSm8450` | vendor | Phone | ImsService MMTEL `org.codeaurora.ims` и RCS `vendor.qti.imsrcs` (docs/IMS.md) |
-| `CarrierConfigResSm8450` | vendor | CarrierConfig | `vendor.xml`: параметры операторов для IMS Qualcomm (редакция LineageOS) |
+| `CarrierConfigResSm8450` | vendor | CarrierConfig | `vendor.xml`: параметры операторов для IMS Qualcomm (редакция LineageOS); общий блок показывает значок LTE+ при агрегации частот |
 | `WifiResSm8450` | vendor | Wi-Fi | диапазоны 5 и 6 ГГц (`config_wifi5ghzSupport`/`6ghz`: без них списки каналов SoftAP пусты), возможности QCA6490 и SoftAP (Wi-Fi 6/6E, WPA3, OWE, ACS), MAC-рандомизация, китайские SSID (GBK) |
 | `FrameworksResMondrian` | odm | `android` | яркость, кривая автояркости, 120 Гц, защита OLED от выгорания, 2 SIM, вырез камеры, скругления, статус-бар, профиль питания (Redmi K60, 5500 мА·ч), цветовые режимы и первичные цвета панели |
 | `FrameworksResMondrianGlobal` | odm | `android` | профиль питания POCO F5 Pro (5160 мА·ч), при `ro.boot.hwc=GL` |

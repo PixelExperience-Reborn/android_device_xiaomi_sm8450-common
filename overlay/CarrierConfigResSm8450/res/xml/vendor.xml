@@ -5,6 +5,9 @@
 -->
 <carrier_config_list>
     <carrier_config>
+        <!-- LTE+ data icon while the modem aggregates carriers (TelephonyDisplayInfo
+             LTE_CA), as on HyperOS: Android hides it by default. -->
+        <boolean name="hide_lte_plus_data_icon_bool" value="false" />
         <boolean name="apn_expand_bool" value="true" />
         <boolean name="world_phone_bool" value="false" />
         <boolean name="allow_adding_apns_bool" value="true" />
