@@ -12,6 +12,12 @@ what the services this build ships need:
   Dolby's hal_dms, that AOSP does not define), the transitions from init, and
   the vendor shell transition of the platform scripts;
 * the stock file contexts of their executables;
+* the stock ``same_process_hal_file`` contexts of the libraries the trees ship:
+  the libraries loaded into app and platform processes (the Adreno GL, Vulkan
+  and OpenCL stack, the gralloc mapper, the FastRPC clients, and the camera
+  app's vendor libraries of public.libraries.txt with their dependencies and
+  DSP skeletons). The platform policy lets every domain map that type, while
+  ``vendor_file`` stays closed to the core domains such as the apps;
 * the stock hwservice/service contexts of the HALs our VINTF manifests declare;
 * the file types our fstabs and init scripts mount with ``context=`` (the modem,
   bluetooth and qmcs partitions). A mount with a context the policy does not
@@ -49,7 +55,8 @@ def listed(tree):
     for line in (tree / "proprietary-files.txt").read_text().splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
-            out.append(line.split("|")[0].split(";")[0].lstrip("-"))
+            # The installed path (the <dst> of a relocated <src>:<dst> line).
+            out.append(line.split("|")[0].split(";")[0].lstrip("-").split(":")[-1])
     return out
 
 
@@ -161,7 +168,10 @@ def manifest_hals(tree):
     return out
 
 
-def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, aosp_sc):
+SAME_PROCESS = "u:object_r:same_process_hal_file:s0"
+
+
+def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, aosp_sc, taken_fc=()):
     files = listed(tree)
     te, fcl, hwl, scl = [], [], [], []
     declared = set()
@@ -225,6 +235,14 @@ def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, 
                 te.append(rule)
         elif seclabel:
             declare(seclabel, "domain")
+    for rx, ctx, line in stock.fc:
+        if ctx != SAME_PROCESS or rx in aosp_fc or line in fcl or line in taken_fc:
+            continue
+        try:
+            if any(re.fullmatch(rx, "/" + f) for f in files):
+                fcl.append(line)
+        except re.error:
+            pass
     for t in mount_contexts(tree):
         declare(t, "mount")
     for fmt, name, fq in manifest_hals(tree):
@@ -266,9 +284,14 @@ def main():
     sc_keys = aosp_contexts(args.aosp, "service_contexts")
     trees = [ROOT] + [t for t in [sibling("mondrian", "android_device_xiaomi_mondrian")] if t]
     common_out = {}
+    common_fc = set()
     stale = []
     for tree in trees:
-        outputs = generate(tree, stock, args.stock, args.aosp, types | set(common_out), fc_keys, hw_keys, sc_keys)
+        outputs = generate(tree, stock, args.stock, args.aosp, types | set(common_out), fc_keys, hw_keys, sc_keys,
+                           common_fc)
+        # A context the common tree writes is not written again by the device tree.
+        common_fc.update(line for f, text in outputs.items() if f.name == "file_contexts"
+                         for line in text.splitlines()[1:])
         # Types and HAL attributes the common tree declares are not redeclared by the device tree.
         common_out.update({t: 1 for f, text in outputs.items() if f.name == "bringup.te"
                            for t in re.findall(r"(?m)^type (\w+)", text)

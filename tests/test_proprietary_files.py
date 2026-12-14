@@ -27,7 +27,8 @@ payload = load("ota_payload")
 
 # Services, engines and platform files that are deliberately not taken from the OTA.
 FORBIDDEN = [
-    r"libmialgoengine\.so$", r"/com\.xiaomi\.plugin\.", r"campostproc", r"/camera\.xiaomi\.so$",
+    # The HyperOS camera app, its HAL extension and engine are mondrian's (its list).
+    r"libmialgoengine\.so$", r"/com\.xiaomi\.plugin\.", r"campostproc", r"/camera\.xiaomi\.so$", r"MiuiCamera",
     # DPM: the system_ext dpmd/tcmd daemons (persist.vendor.dpm.feature) and their libraries;
     # this build runs the vendor DPM (vendor.dpmd, dpmQmiMgr).
     r"^system_ext/bin/", r"^system_ext/(etc/dpm|lib64/[^/]*dpm)", r"soter", r"mlipay", r"trustedui",
@@ -161,7 +162,12 @@ class Tools(unittest.TestCase):
             bad = Path(tmp) / "list.txt"
             for body in ("vendor/a|" + "0" * 64 + "\n",                           # before a section
                          "# === S ===\n# why\nvendor/a|xyz\n",                      # bad hash
-                         "# === S ===\n# why\nvendor/a|" + "0" * 64 + "\nvendor/a|" + "1" * 64 + "\n"):
+                         "# === S ===\n# why\nvendor/a|" + "0" * 64 + "\nvendor/a|" + "1" * 64 + "\n",
+                         # two sources installed at one path, a destination equal to its source
+                         "# === S ===\n# why\nproduct/a:system_ext/a|" + "0" * 64
+                         + "\nsystem_ext/a|" + "1" * 64 + "\n",
+                         "# === S ===\n# why\nproduct/a:product/a|" + "0" * 64 + "\n",
+                         "# === S ===\n# why\nproduct/a:data/a|" + "0" * 64 + "\n"):
                 bad.write_text(body)
                 with self.assertRaises(extract.ListError):
                     extract.read_list(bad)
@@ -226,6 +232,35 @@ class Tools(unittest.TestCase):
             self.assertEqual((out / "proprietary/product/framework/p.jar").read_bytes(), b"jar")
             self.assertEqual(extract.partition_root("system", system), system / "system")
             self.assertEqual(extract.partition_root("vendor", system), system)
+
+    def test_relocated_entry_is_checked_at_its_source_and_copied_to_its_destination(self):
+        # The MIUI camera is a product app of the OTA that is installed in
+        # system_ext, where a bundled app may load the system_ext JNI libraries.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            digest = lambda b: hashlib.sha256(b).hexdigest()
+            product = tmp / "product"
+            (product / "priv-app/Cam").mkdir(parents=True)
+            (product / "priv-app/Cam/Cam.apk").write_bytes(b"cam")
+            lst = tmp / "list.txt"
+            lst.write_text("# === S ===\n# why\n"
+                           f"product/priv-app/Cam/Cam.apk:system_ext/priv-app/Cam/Cam.apk;PRESIGNED|{digest(b'cam')}\n")
+            [entry] = extract.read_list(lst)
+            self.assertEqual((entry.path, entry.origin), ("system_ext/priv-app/Cam/Cam.apk",
+                                                         "product/priv-app/Cam/Cam.apk"))
+            out = tmp / "out"
+            cmd = [sys.executable, "-I", str(ROOT / "tools/extract_proprietary.py"),
+                   "--product-dir", str(product), "--list", f"{lst}={out}"]
+            subprocess.run(cmd, check=True, capture_output=True)
+            self.assertEqual((out / "proprietary/system_ext/priv-app/Cam/Cam.apk").read_bytes(), b"cam")
+            self.assertFalse((out / "proprietary/product").exists())
+            provenance = json.loads((out / "proprietary/provenance.json").read_text())
+            self.assertEqual(provenance["relocated"],
+                             {"system_ext/priv-app/Cam/Cam.apk": "product/priv-app/Cam/Cam.apk"})
+            (product / "priv-app/Cam/Cam.apk").write_bytes(b"other")
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("hash mismatch: product/priv-app/Cam/Cam.apk", result.stdout)
 
     def test_partition_cache_holds_only_the_pinned_image(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -66,12 +66,13 @@ system side.
 
 | List | Files | Size |
 | --- | --- | --- |
-| `sm8450-common/proprietary-files.txt` (Qualcomm SoC stack) | 852 | 303 MB |
-| `mondrian/proprietary-files.txt` (device-specific, incl. one `odm` file) | 968 | 1171 MB |
+| `sm8450-common/proprietary-files.txt` (Qualcomm SoC stack) | 855 | 303 MB |
+| `mondrian/proprietary-files.txt` (device-specific, incl. `odm` and `system_ext` files) | 1035 | 1689 MB |
 
-Deliberately excluded: the MIUI camera app engine (`libmialgoengine`,
-`com.xiaomi.plugin.*`, `campostproc`, `camera.xiaomi.so`), DPM,
-WiFi Display, Perf/IOP, Soter, Mlipay, Trusted UI, MiSound, VPP, XR tracking,
+The HyperOS camera app with its HAL extension (`camera.xiaomi.so`) and MIVI
+algorithm engine (`libmialgoengine`, `com.xiaomi.plugin.*`, `campostproc`) is
+device-specific and listed by mondrian; its QuickCamera service is not.
+Deliberately excluded: DPM, WiFi Display, Perf/IOP, Soter, Mlipay, Trusted UI, MiSound, VPP, XR tracking,
 diagnostics, factory tests and the `vendor.xiaomi.*` services. Client
 libraries the radio stack links directly (for example `libcneapiclient`)
 stay, because their users cannot load without them.

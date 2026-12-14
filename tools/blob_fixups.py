@@ -373,12 +373,36 @@ FIXUPS = {
     # libprocessgroup_shim (compat/) exports it.
     "vendor/lib64/libcamxcommonutils.so": [("add_needed", ["libprocessgroup_shim.so"])],
     "vendor/lib64/hw/com.qti.chi.override.so": [("add_needed", ["libprocessgroup_shim.so"])],
+    "vendor/lib64/libmialgoengine.so": [("add_needed", ["libprocessgroup_shim.so"])],
+    # GraphicBuffer: the blobs allocate the Android 12 size (mov w0, #0x100;
+    # bl operator new) and run the libui constructor, which since Android 16
+    # writes a DependencyMonitor far past it. The allocations become 0x1000
+    # bytes (mov w0, #0x1000); libui_shim (compat/) is built with the blobs and
+    # checks that size against the Android 17 headers. Each offset is followed
+    # by the call of operator new and then of a GraphicBuffer constructor; the
+    # other "mov w0, #0x100" of libmis_plugin_vidhance (0x279b0, with a movk to
+    # 0x20100) is a constant and stays.
+    **{f"vendor/lib64/{lib}": [("binary_patch", [(offset, "00208052", "00008252") for offset in offsets]),
+                               ("add_needed", ["libui_shim.so"])]
+       for lib, offsets in (("libcom.xiaomi.grallocutils.so", (0x2100, 0x2228, 0x2488)),
+                            ("libgpu_tonemapper.so", (0xbc38,)),
+                            ("libmis_plugin_vidhance.so", (0x14130, 0x21b98, 0x222fc)))},
+    # HyperOS camera app: the JNI libraries connect a Surface through slot 43
+    # of the Android 15 vtable of android::Surface, connect(int,
+    # sp<IProducerListener>, bool); on Android 17 they call slot 23,
+    # connect(int) (ldr x8, [x8, #0x158] -> [x8, #0xb8]). libgui_shim
+    # (compat/) checks that slot when it loads and exports the
+    # BnProducerListener::onBufferDetached(int) of Android 15.
+    **{f"system_ext/lib64/{lib}": [("binary_patch", [(offset, "08ad40f9", "085d40f9")]),
+                                   ("add_needed", ["libgui_shim.so"])]
+       for lib, offset in (("libcamera_algoup_jni.xiaomi.so", 0x8234),
+                           ("libcamera_mianode_jni.xiaomi.so", 0x107cc))},
     # DPM: hardware::Parcel::setData(const uint8_t*, size_t) left libhidlbase
     # after Android 12; libhidlbase_shim (compat/) exports it.
     "vendor/lib64/vendor.libdpmframework.so": [("add_needed", ["libhidlbase_shim.so"])],
     # Camera: libnativewindow is unversioned for the vendor on Android 17.
     **{f"vendor/lib64/{lib}": [("unversion_imports", "LIBNATIVEWINDOW")]
-       for lib in ("libMiVideoFilter.so", "libTrueSight.so", "libalLDC.so", "libalhLDC.so")},
+       for lib in ("libMiVideoFilter.so", "libTrueSight.so", "libalAILDC.so", "libalLDC.so", "libalhLDC.so")},
     # XML the build checks with xmllint: a broken declaration and unquoted
     # numeric attributes in the stock camera tuning files.
     **{f"vendor/etc/camera/{xml}": [("regex_replace", r"^<\?xml=version=", "<?xml version=")]

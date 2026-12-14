@@ -3,7 +3,7 @@
 
 - tools/blob_fixups.py FIXUPS name files of the proprietary lists, and the
   libraries add_needed gives them exist: AOSP libraries or the shims of
-  compat/ (Android.bp).
+  compat/ (Android.bp), in the partition of the blob.
 - The stock .rc files declare HIDL interfaces that exist only as
   prebuilts; Android.bp declares them (prebuilt_hidl_interfaces) for the
   host init verifier.
@@ -27,8 +27,9 @@ AOSP = {"android.hardware.security.rkp-V1-ndk.so"}
 
 
 def listed(path):
-    return {line.split("|")[0].split(";")[0].lstrip("-") for line in path.read_text().splitlines()
-            if line.strip() and not line.startswith("#")}
+    """The installed paths of a proprietary list (the <dst> of <src>:<dst> lines)."""
+    return {line.split("|")[0].split(";")[0].lstrip("-").split(":")[-1]
+            for line in path.read_text().splitlines() if line.strip() and not line.startswith("#")}
 
 
 def blueprint_names(*trees):
@@ -64,7 +65,11 @@ class FixupsTest(unittest.TestCase):
                             continue
                         kind, body = modules[module]
                         self.assertEqual(kind, "cc_library_shared")
-                        self.assertIn("vendor: true", body)
+                        # Installed in the partition of the blob that needs it.
+                        if entry.startswith("system_ext/"):
+                            self.assertIn("system_ext_specific: true", body)
+                        else:
+                            self.assertIn("vendor: true", body)
                         for src in re.findall(r'"(compat/[^"]+)"', body):
                             self.assertTrue((ROOT / src).exists(), src)
 
@@ -82,6 +87,33 @@ class FixupsTest(unittest.TestCase):
         self.assertIn("uint32_t mMessageCounter;", fields)
         self.assertNotIn("Mutex", fields)
         self.assertTrue((ROOT / "compat/stagefright_foundation-v31/NOTICE").is_file())
+
+    def test_camera_jni_calls_the_slot_libgui_shim_checks(self):
+        """The patched load is ldr x8, [x8, #8 * slot] with the slot libgui_shim checks."""
+        slot = int(re.search(r"kConnectSlot = (\d+);", (ROOT / "compat/libgui_shim.cpp").read_text())[1])
+        for lib in ("libcamera_algoup_jni.xiaomi.so", "libcamera_mianode_jni.xiaomi.so"):
+            with self.subTest(lib=lib):
+                ops = {name: args for name, *args in FIXUPS[f"system_ext/lib64/{lib}"]}
+                self.assertEqual(ops["add_needed"], [["libgui_shim.so"]])
+                ((_, old, new),) = ops["binary_patch"][0]
+                for value, expected in ((old, 43), (new, slot)):
+                    insn = int.from_bytes(bytes.fromhex(value), "little")
+                    self.assertEqual(insn & 0xFFC003FF, 0xF9400108)  # ldr x8, [x8, #imm]
+                    self.assertEqual((insn >> 10) & 0xFFF, expected)
+
+    def test_graphicbuffer_allocations_have_the_size_libui_shim_checks(self):
+        size = int(re.search(r"sizeof\(android::GraphicBuffer\) <= (0x[0-9a-f]+)",
+                             (ROOT / "compat/libui_shim.cpp").read_text())[1], 16)
+        patched = [entry for entry, fixups in FIXUPS.items() if ("add_needed", ["libui_shim.so"]) in fixups]
+        self.assertEqual(len(patched), 3)
+        for entry in patched:
+            ops = {name: args for name, *args in FIXUPS[entry]}
+            for _, old, new in ops["binary_patch"][0]:
+                with self.subTest(entry=entry, new=new):
+                    for value, expected in ((old, 0x100), (new, size)):
+                        insn = int.from_bytes(bytes.fromhex(value), "little")
+                        self.assertEqual(insn & 0xFFE0001F, 0x52800000)  # movz w0, #imm
+                        self.assertEqual((insn >> 5) & 0xFFFF, expected)
 
     @unittest.skipUnless(MONDRIAN, "needs the mondrian tree")
     def test_mondrian_vendor_namespace_sees_the_shims(self):

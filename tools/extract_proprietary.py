@@ -46,18 +46,27 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blob_fixups import apply as apply_fixups, rename_ndk_platform  # noqa: E402
-# <file>[;<extract-utils argument>...]|<sha256>, e.g. ;SYMLINK=<link> or
-# ;MODULE_SUFFIX=_vendor; the arguments shape the build rules only.
-LINE = re.compile(r"^((?:vendor|odm|system_ext|product|system)/[A-Za-z0-9_@+.,/-]+)(?:;[A-Z_]+(?:=[A-Za-z0-9_@+.,/-]+)?)*\|([0-9a-f]{64})$")
+# <file>[:<installed as>][;<extract-utils argument>...]|<sha256>, e.g. ;SYMLINK=<link>
+# or ;MODULE_SUFFIX=_vendor; the arguments shape the build rules only. The hash
+# is the one of <file> in the OTA; ":<installed as>" places the copy (and the
+# build rule extract-utils writes for it) at another path, e.g. an app of the
+# product image installed in system_ext.
+_PATH = r"(?:vendor|odm|system_ext|product|system)/[A-Za-z0-9_@+.,/-]+"
+LINE = re.compile(rf"^({_PATH})(?::({_PATH}))?(?:;[A-Z_]+(?:=[A-Za-z0-9_@+.,/-]+)?)*\|([0-9a-f]{{64}})$")
 PARTITIONS = ("vendor", "odm", "system_ext", "product", "system")
 FIRMWARE_LINE = re.compile(r"^([a-z0-9_-]+)\|([0-9a-f]{64})$")
 
 
 @dataclass(frozen=True)
 class Entry:
-    path: str
-    sha256: str
+    path: str        # where the copy goes (proprietary/<path>), the key of fixups
+    sha256: str      # of the file in the OTA
     section: str
+    source: str = ""  # path in the OTA when it differs from path
+
+    @property
+    def origin(self) -> str:
+        return self.source or self.path
 
 
 class ListError(ValueError):
@@ -78,13 +87,17 @@ def read_list(path: Path) -> list[Entry]:
             continue
         match = LINE.match(line)
         if not match:
-            raise ListError(f"{path}:{number}: expected '<vendor|odm|system_ext|product|system>/<path>|<sha256>': {raw!r}")
+            raise ListError(f"{path}:{number}: expected '<partition>/<path>[:<partition>/<path>]|<sha256>': {raw!r}")
         if section is None:
             raise ListError(f"{path}:{number}: entry before the first section header")
-        if match.group(1) in seen:
-            raise ListError(f"{path}:{number}: duplicate entry {match.group(1)}")
-        seen.add(match.group(1))
-        entries.append(Entry(match.group(1), match.group(2), section))
+        source, installed, digest = match.groups()
+        target = installed or source
+        if target in seen:
+            raise ListError(f"{path}:{number}: duplicate entry {target}")
+        if installed == source:
+            raise ListError(f"{path}:{number}: ':{installed}' repeats the source path")
+        seen.add(target)
+        entries.append(Entry(target, digest, section, source if installed else ""))
     return entries
 
 
@@ -280,7 +293,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(dir=args.work) as tmp:
         work = Path(tmp)
-        needed = sorted({e.path.split("/", 1)[0] for _, _, entries in lists for e in entries})
+        needed = sorted({e.origin.split("/", 1)[0] for _, _, entries in lists for e in entries})
         trees, from_ota = {}, []
         for name in needed:
             if getattr(args, f"{name}_dir"):
@@ -296,14 +309,14 @@ def main() -> int:
         fixups = {str(lst.name): {} for lst, _, _ in lists}
         for lst, out, entries in lists:
             for entry in entries:
-                partition, rel = entry.path.split("/", 1)
+                partition, rel = entry.origin.split("/", 1)
                 src_file = trees[partition] / rel
                 if not src_file.is_file():
-                    problems.append(f"missing: {entry.path}")
+                    problems.append(f"missing: {entry.origin}")
                     continue
                 actual = sha256(src_file)
                 if actual != entry.sha256:
-                    problems.append(f"hash mismatch: {entry.path} {actual} != {entry.sha256}")
+                    problems.append(f"hash mismatch: {entry.origin} {actual} != {entry.sha256}")
                     continue
                 if not args.verify_only:
                     target = out / "proprietary" / entry.path
@@ -342,6 +355,7 @@ def main() -> int:
                     "ota": source["ota"]["file"], "ota_post_build": source["ota"]["post_build"],
                     "partition_sha256": {n: source["partitions"][n]["sha256"] for n in needed},
                     "fixups": fixups[str(lst.name)],
+                    "relocated": {e.path: e.source for e in entries if e.source},
                 }, indent=2) + "\n")
         print("[PASS] every listed file matches the official OTA"
               + (" (verify only)" if args.verify_only else ""))

@@ -25,8 +25,10 @@ def sibling(*names):
 
 DEVICE = sibling("mondrian", "android_device_xiaomi_mondrian")
 TREES = [ROOT] + ([DEVICE] if DEVICE else [])
-# Types of the AOSP 17 platform policy the contexts use.
-AOSP = re.compile(r"^(hal_\w+_default_exec|hal_\w+_hwservice|rild_exec|tee_exec|mediacodec_exec|nfc_device|gpu_device)$")
+# Types of the AOSP 17 platform policy the contexts use (same_process_hal_file:
+# the stock label of the vendor libraries apps and platform processes load).
+AOSP = re.compile(r"^(hal_\w+_default_exec|hal_\w+_hwservice|rild_exec|tee_exec|mediacodec_exec|nfc_device|gpu_device"
+                  r"|same_process_hal_file)$")
 
 
 def declared():

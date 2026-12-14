@@ -19,6 +19,12 @@
 - переход `init → vendor_qti_init_shell` для служб, запускаемых через
   `/vendor/bin/sh` (как в стоке);
 - метки исполняемых файлов из стокового `vendor_file_contexts`;
+- стоковые метки `same_process_hal_file` поставляемых библиотек, которые
+  грузятся в процессы приложений и платформы: Adreno GL/Vulkan/OpenCL,
+  gralloc mapper, клиенты FastRPC, библиотеки MIUI Камеры из
+  `public.libraries.txt` mondrian с их зависимостями и DSP-скелетами.
+  `vendor_file` закрыт для core-доменов (приложения, `priv_app`), а этот тип
+  платформенная политика разрешает отображать всем;
 - `hwservice_contexts` и `service_contexts` HAL, объявленных в нашем VINTF;
 - типы всех `context=` из fstab и init-скриптов дерева, с атрибутами и
   `associate` как в стоке: `firmware_file` (раздел `modem` на
@@ -28,7 +34,7 @@
   28.11.2026 этих типов не было: раздел `modem` не монтировался ни в обычной
   загрузке, ни в recovery, и ADSP/CDSP/модем/IPA оставались без прошивки.
 
-Типы, которые уже определяет политика AOSP 17 (`hal_*_default`, `rild`, `tee`,
+Типы, которые уже определяет политика AOSP 17 (`hal_*_default`, `rild`, `tee`, `same_process_hal_file`,
 `mediacodec`, `vendor_modprobe`, ...), не дублируются. Правил `allow` нет,
 кроме стоковых `allow <тип> self:filesystem associate` для типов монтирования.
 

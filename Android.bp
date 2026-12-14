@@ -23,6 +23,26 @@ cc_library_shared {
     shared_libs: ["libhidlbase"],
 }
 
+// Exports nothing: built with the blobs whose GraphicBuffer allocations
+// blob_fixups.py enlarges, it checks that size against the Android 17 libui.
+cc_library_shared {
+    name: "libui_shim",
+    vendor: true,
+    srcs: ["compat/libui_shim.cpp"],
+    shared_libs: ["libui"],
+}
+
+// For the JNI libraries of the HyperOS camera app (system_ext).
+cc_library_shared {
+    name: "libgui_shim",
+    system_ext_specific: true,
+    srcs: ["compat/libgui_shim.cpp"],
+    shared_libs: [
+        "libgui",
+        "liblog",
+    ],
+}
+
 // Android 12 builds of C++ libraries whose layout changed by Android 17, for
 // the stock blobs only (tools/blob_fixups.py points their DT_NEEDED here).
 // The names are not longer than the originals, so the rename is in place.
