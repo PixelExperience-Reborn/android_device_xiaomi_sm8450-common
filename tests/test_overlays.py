@@ -46,6 +46,8 @@ VERIFIED_A17 = {
         "config_displayCalibrationNativeColorModes",
         # PixelExperience-Reborn frameworks/base (DisplayModeDirector doze refresh rate cap)
         "config_maxRefreshRateInDoze",
+        # PixelExperience-Reborn frameworks/base (DisplayContent: the density follows a forced size)
+        "config_densityFollowsForcedSize",
     },
     "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding",
                              "quick_settings_tiles_stock", "quick_settings_tiles_default",
@@ -61,6 +63,8 @@ VERIFIED_A17 = {
                              # PixelExperience-Reborn packages/apps/Settings (pe_touch_polling_config.xml)
                              "config_pe_supportsHighTouchPollingRate"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
+    # PixelExperience-Reborn packages/apps/ScreenResolution (res/values/config.xml)
+    "org.pixelexperience.screenresolution": {"config_partialUpdateAvailable"},
     "com.android.wifi.resources": set("""
         config_wifi5ghzSupport config_wifi6ghzSupport config_wifiAllowMultipleNetworksOnSameAwareNdi
         config_wifiApplicationCentricQosPolicyFeatureEnabled
