@@ -10,9 +10,11 @@
  * libsoc_helper, whose header is not published; the HAL also waits for the usb
  * power supply at start (wait_for_usb_psy) and reports it while it is online
  * with an unknown type (QtiHealth, below), and rides out the drop of a charger
- * right after it is plugged in (charger_hold.h). Unused locals are dropped and fd is
- * initialized (-Wall -Werror); ChargerUtils.h is included only with the charger
- * UI, as in the AOSP example (the recovery variant has none).
+ * right after it is plugged in (charger_hold.h), and reports the charge counter
+ * in uAh and the battery current with Android's sign (battery_units.h). Unused
+ * locals are dropped and fd is initialized (-Wall -Werror); ChargerUtils.h is
+ * included only with the charger UI, as in the AOSP example (the recovery
+ * variant has none).
  */
 
 #define LOG_TAG "android.hardware.health-service.qti"
@@ -53,6 +55,7 @@
 #include <health-impl/ChargerUtils.h>
 #endif
 
+#include "battery_units.h"
 #include "charger_hold.h"
 
 #define ARRAY_SIZE(x)     (sizeof(x) / sizeof((x)[0]))
@@ -103,13 +106,22 @@ namespace aidl::android::hardware::health {
  * two seconds, and a timer in the health loop reads the chargers again when
  * that ends, so a charger removed in that time is still reported removed.
  * Everything here runs on the health loop thread, binder calls included
- * (Health polls binder from the loop); the lock only guards that assumption.
+ * (Health polls binder from the loop); the locks only guard that assumption.
+ *
+ * The same driver reports the charge counter in mAh and the battery current
+ * with the sign reversed from Android's (battery_units.h). Both are put right
+ * in every report and in the single property reads of BatteryManager, which
+ * Health answers from sysfs without a report.
  */
 class QtiHealth : public Health {
   public:
     using Health::Health;
 
     void OnInit(HalHealthLoop* hal_health_loop, struct healthd_config* config) override;
+
+    ndk::ScopedAStatus getChargeCounterUah(int32_t* out) override;
+    ndk::ScopedAStatus getCurrentNowMicroamps(int32_t* out) override;
+    ndk::ScopedAStatus getCurrentAverageMicroamps(int32_t* out) override;
 
   protected:
     void UpdateHealthInfo(HealthInfo* health_info) override;
@@ -129,12 +141,17 @@ class QtiHealth : public Health {
 
     void ReportUntypedUsbCharger(HealthInfo* health_info);
     void RideOutChargerDrop(HealthInfo* health_info);
+    void NormalizeBatteryUnits(HealthInfo* health_info);
     void RecheckEvent();
 
     std::mutex hold_lock_;
     pe::health::ChargerHold hold_;
     ChargerReport last_charger_;
     ::android::base::unique_fd recheck_fd_;
+
+    std::mutex units_lock_;
+    pe::health::ChargeCounter charge_counter_;
+    pe::health::CurrentSign current_sign_;
 };
 } // namespace aidl::android::hardware::health
 
@@ -175,6 +192,64 @@ void aidl::android::hardware::health::QtiHealth::UpdateHealthInfo(HealthInfo* he
 {
     ReportUntypedUsbCharger(health_info);
     RideOutChargerDrop(health_info);
+    // After the charger fields are final: the sign of the current is learned
+    // only from a report with no charger online.
+    NormalizeBatteryUnits(health_info);
+}
+
+void aidl::android::hardware::health::QtiHealth::NormalizeBatteryUnits(HealthInfo* health_info)
+{
+    int32_t full_uah = health_info->batteryFullChargeUah > 0
+                               ? health_info->batteryFullChargeUah
+                               : health_info->batteryFullChargeDesignCapacityUah;
+
+    std::lock_guard<std::mutex> lock(units_lock_);
+    health_info->batteryChargeCounterUah = charge_counter_.Uah(
+            health_info->batteryChargeCounterUah, health_info->batteryLevel, full_uah);
+    health_info->batteryCurrentMicroamps = current_sign_.Learn(
+            health_info->batteryCurrentMicroamps, any_charger_online(*health_info),
+            health_info->batteryStatus == BatteryStatus::CHARGING);
+    health_info->batteryCurrentAverageMicroamps =
+            current_sign_.Apply(health_info->batteryCurrentAverageMicroamps);
+}
+
+ndk::ScopedAStatus aidl::android::hardware::health::QtiHealth::getChargeCounterUah(int32_t* out)
+{
+    auto res = Health::getChargeCounterUah(out);
+    if (!res.isOk())
+        return res;
+
+    int32_t level = -1;
+    if (!Health::getCapacity(&level).isOk())
+        level = -1;
+    int32_t full_uah = getFullChargeUah();
+    if (full_uah <= 0)
+        full_uah = getFullChargeDesignCapacityUah();
+
+    std::lock_guard<std::mutex> lock(units_lock_);
+    *out = charge_counter_.Uah(*out, level, full_uah);
+    return res;
+}
+
+ndk::ScopedAStatus aidl::android::hardware::health::QtiHealth::getCurrentNowMicroamps(int32_t* out)
+{
+    auto res = Health::getCurrentNowMicroamps(out);
+    if (res.isOk()) {
+        std::lock_guard<std::mutex> lock(units_lock_);
+        *out = current_sign_.Apply(*out);
+    }
+    return res;
+}
+
+ndk::ScopedAStatus aidl::android::hardware::health::QtiHealth::getCurrentAverageMicroamps(
+        int32_t* out)
+{
+    auto res = Health::getCurrentAverageMicroamps(out);
+    if (res.isOk()) {
+        std::lock_guard<std::mutex> lock(units_lock_);
+        *out = current_sign_.Apply(*out);
+    }
+    return res;
 }
 
 void aidl::android::hardware::health::QtiHealth::ReportUntypedUsbCharger(HealthInfo* health_info)
