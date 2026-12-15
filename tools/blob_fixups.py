@@ -393,10 +393,21 @@ FIXUPS = {
     # connect(int) (ldr x8, [x8, #0x158] -> [x8, #0xb8]). libgui_shim
     # (compat/) checks that slot when it loads and exports the
     # BnProducerListener::onBufferDetached(int) of Android 15.
-    **{f"system_ext/lib64/{lib}": [("binary_patch", [(offset, "08ad40f9", "085d40f9")]),
-                                   ("add_needed", ["libgui_shim.so"])]
-       for lib, offset in (("libcamera_algoup_jni.xiaomi.so", 0x8234),
-                           ("libcamera_mianode_jni.xiaomi.so", 0x107cc))},
+    #
+    # MiCamAlgoInterfaceJNI.init of libcamera_algoup_jni first tries the old
+    # engine interface (Jni_Init_V10): it loads /vendor/lib64/libmialgoengine.so
+    # through the sphal namespace and calls dlsym("MI_open_lib") without a
+    # NULL check. Only when that load fails (returns -1) does it take the
+    # interface of this engine (Jni_Init_V11: miOpenLib of
+    # /system_ext/lib64/libmicampostproc_client.so and IMiPostProcService).
+    # The stock libmialgoengine has no MI_open_lib; on stock the load is denied
+    # (priv_app may not map vendor_file), so V11 always runs. Without that
+    # denial the app called address 0. "bl Jni_Init_V10" at 0xa784 becomes
+    # "mov w0, #-1", so init goes straight to V11 with its own arguments.
+    **{f"system_ext/lib64/{lib}": [("binary_patch", patches), ("add_needed", ["libgui_shim.so"])]
+       for lib, patches in (("libcamera_algoup_jni.xiaomi.so", [(0x8234, "08ad40f9", "085d40f9"),
+                                                                 (0xa784, "81110094", "00008012")]),
+                            ("libcamera_mianode_jni.xiaomi.so", [(0x107cc, "08ad40f9", "085d40f9")]))},
     # DPM: hardware::Parcel::setData(const uint8_t*, size_t) left libhidlbase
     # after Android 12; libhidlbase_shim (compat/) exports it.
     "vendor/lib64/vendor.libdpmframework.so": [("add_needed", ["libhidlbase_shim.so"])],

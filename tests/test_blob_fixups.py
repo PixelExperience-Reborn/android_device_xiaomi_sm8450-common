@@ -230,6 +230,80 @@ class StockBlobsTest(unittest.TestCase):
                 self.assertIn("android.hardware.security.keymint-V1-ndk.so", names)
                 self.assertIn("android.hardware.security.rkp-V1-ndk.so", names)
 
+    def test_camera_algo_init_skips_the_old_engine_interface(self):
+        """MiCamAlgoInterfaceJNI.init goes straight to Jni_Init_V11.
+
+        The patched instruction is the call of Jni_Init_V10 (through its PLT
+        slot) inside the JNI init; V10 calls MI_open_lib of libmialgoengine
+        unchecked, which the stock engine does not export, while V11 needs
+        the functions of libmicampostproc_client.
+        """
+        jni = "system_ext/lib64/libcamera_algoup_jni.xiaomi.so"
+        data = (STOCK / jni).read_bytes()
+        symbols, imports = dynamic_symbols(data), plt_imports(data)
+        offset = 0xa784
+        start, size = symbols["Java_com_xiaomi_engine_MiCamAlgoInterfaceJNI_init"]
+        self.assertTrue(start <= offset < start + size)
+        insn = struct.unpack_from("<I", data, offset)[0]
+        self.assertEqual(insn >> 26, 0b100101)  # bl
+        target = offset + ((insn & 0x3FFFFFF) ^ 0x2000000) * 4 - 0x8000000
+        self.assertEqual(imports[target], "_Z12Jni_Init_V10P7_JNIEnvP7_jclassP8_jstring")
+        # cmn w0, #1; b.eq: the -1 of the patch selects the V11 tail call.
+        self.assertEqual(struct.unpack_from("<I", data, offset + 4)[0], 0x3100041F)
+        self.assertEqual(struct.unpack_from("<I", data, offset + 8)[0] & 0xFF00001F, 0x54000000)
+        patches = dict((o, (old, new)) for o, old, new in
+                       next(args for name, args in FIXUPS[jni] if name == "binary_patch"))
+        self.assertEqual(patches[offset], (data[offset:offset + 4].hex(), "00008012"))  # mov w0, #-1
+        self.assertIn(b"MI_open_lib\0", data)
+        self.assertNotIn("MI_open_lib", dynamic_symbols((STOCK / "vendor/lib64/libmialgoengine.so").read_bytes()))
+        client = dynamic_symbols((STOCK / "system_ext/lib64/libmicampostproc_client.so").read_bytes())
+        for name in ("miOpenLib", "GetExtInterafce", "GetExtVersion"):
+            self.assertIn(name, client)
+            self.assertIn(name.encode() + b"\0", data)
+
+
+def dynamic_symbols(data):
+    """{name: (value, size)} of the defined symbols of .dynsym."""
+    elf = _Elf(bytearray(data))
+    sections = elf.sections()
+    dynsym = next(s for s in sections if s["type"] == 11)  # SHT_DYNSYM
+    strtab = sections[dynsym["link"]]["offset"]
+    symbols = {}
+    for i in range(dynsym["size"] // 24):
+        name, _info, _other, shndx, value, size = struct.unpack_from("<IBBHQQ", data, dynsym["offset"] + i * 24)
+        if shndx:
+            symbols[elf.cstring(strtab + name)] = (value, size)
+    return symbols
+
+
+def plt_imports(data):
+    """{PLT stub address: imported name}: adrp x16 / ldr x17 of each stub name a JUMP_SLOT."""
+    elf = _Elf(bytearray(data))
+    sections = elf.sections()
+    dynsym = next(s for s in sections if s["type"] == 11)
+    strtab = sections[dynsym["link"]]["offset"]
+    slots = {}
+    for rela in (s for s in sections if s["type"] == 4):  # SHT_RELA
+        for i in range(rela["size"] // 24):
+            r_offset, r_info, _ = struct.unpack_from("<QQq", data, rela["offset"] + i * 24)
+            if r_info & 0xFFFFFFFF == 1026:  # R_AARCH64_JUMP_SLOT
+                name = struct.unpack_from("<I", data, dynsym["offset"] + (r_info >> 32) * 24)[0]
+                slots[r_offset] = elf.cstring(strtab + name)
+    stubs = {}
+    for ph in elf.phdrs():
+        if ph["type"] != PT_LOAD or not ph["flags"] & 1:
+            continue
+        for vaddr in range(ph["vaddr"], ph["vaddr"] + ph["filesz"] - 8, 4):
+            adrp, ldr = struct.unpack_from("<II", data, elf.offset_of(vaddr))
+            if adrp & 0x9F00001F != 0x90000010 or ldr & 0xFFC003FF != 0xF9400211:
+                continue
+            imm = ((adrp >> 29) & 3) | ((adrp >> 5) & 0x7FFFF) << 2
+            page = (vaddr & ~0xFFF) + ((imm ^ 0x100000) - 0x100000) * 0x1000
+            got = page + ((ldr >> 10) & 0xFFF) * 8
+            if got in slots:
+                stubs[vaddr] = slots[got]
+    return stubs
+
 
 if __name__ == "__main__":
     unittest.main()

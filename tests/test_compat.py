@@ -95,7 +95,9 @@ class FixupsTest(unittest.TestCase):
             with self.subTest(lib=lib):
                 ops = {name: args for name, *args in FIXUPS[f"system_ext/lib64/{lib}"]}
                 self.assertEqual(ops["add_needed"], [["libgui_shim.so"]])
-                ((_, old, new),) = ops["binary_patch"][0]
+                loads = [(old, new) for _, old, new in ops["binary_patch"][0]
+                         if int.from_bytes(bytes.fromhex(old), "little") & 0xFFC003FF == 0xF9400108]
+                ((old, new),) = loads
                 for value, expected in ((old, 43), (new, slot)):
                     insn = int.from_bytes(bytes.fromhex(value), "little")
                     self.assertEqual(insn & 0xFFC003FF, 0xF9400108)  # ldr x8, [x8, #imm]
