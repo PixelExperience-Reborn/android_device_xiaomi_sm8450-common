@@ -10,7 +10,9 @@ as KERNEL_PATH:
 
   Image                  kernel of boot (header v4)
   dtbs/stock.dtb         DTBs of vendor_boot (concatenated, as in the image)
-  dtbo.img               DTBO table of dtbo (without the AVB footer)
+  dtbo.img               DTBO table of dtbo (without the AVB footer), with partial
+                         update declared in the timings of the panels of
+                         PARTIAL_UPDATE_PANELS (the only change to a stock image)
   vendor_ramdisk/        modules and module lists of the vendor_boot ramdisk
   vendor_dlkm/           modules and module lists of vendor_dlkm (EROFS)
   kernel_release         kernel release of Image
@@ -157,9 +159,170 @@ def dtbo_table(image):
     """The DTBO table of a dtbo image, without the padding and AVB footer."""
     data = Path(image).read_bytes()
     magic, total = struct.unpack_from(">II", data, 0)
-    if magic != 0xD7B7AB1E:
+    if magic != DTBO_MAGIC:
         raise KernelError(f"{image}: not a DTBO image")
     return data[:total]
+
+
+# Partial update of command mode panels. The stock panel nodes do not declare it, although
+# the msm display driver (dsi_panel.c) and the stock composer support it: the driver reads,
+# per timing node, qcom,partial-update-enabled ("single_roi") and qcom,panel-roi-alignment
+# <xstart ystart width height min-width min-height>, and reports them to the composer, which
+# then sends only the changed region of a frame (and turns it off or on when
+# IDisplayConfig.controlPartialUpdate asks). The region must cover whole DSC slices:
+#   m11a_42_02_0a_dsc_cmd (mondrian): 1440x3200, DSC slices of 720x32, two per line, so the
+#   region is the full width and whole rows of slices.
+PARTIAL_UPDATE_PANELS = {
+    "qcom,mdss_dsi_m11a_42_02_0a_dsc_cmd": (1440, 32, 1440, 32, 1440, 32),
+}
+
+DTBO_MAGIC = 0xD7B7AB1E
+FDT_MAGIC = 0xD00DFEED
+FDT_BEGIN_NODE, FDT_END_NODE, FDT_PROP, FDT_NOP, FDT_END = 1, 2, 3, 4, 9
+# Nodes of an overlay that describe it rather than the hardware.
+OVERLAY_METADATA = ("__fixups__", "__local_fixups__", "__symbols__")
+
+
+def _pad4(data):
+    return data + bytes(-len(data) % 4)
+
+
+def fdt_add_partial_update(blob, panels=PARTIAL_UPDATE_PANELS):
+    """(new blob, timings) of a flattened device tree with partial update in the panels.
+
+    Each timing@N under qcom,mdss-dsi-display-timings of a listed panel node gets the two
+    properties (replacing earlier values), wherever the node sits except in the overlay
+    metadata. Returns the blob unchanged and 0 when no listed panel is in it.
+    """
+    (magic, total, off_struct, off_strings, off_rsvmap, version, last_comp, boot_cpu,
+     size_strings, size_struct) = struct.unpack_from(">10I", blob, 0)
+    if magic != FDT_MAGIC:
+        raise KernelError("not a flattened device tree")
+    if version < 17 or last_comp > 17:
+        raise KernelError(f"device tree version {version} (compatible {last_comp}), expected 17")
+    strings = bytearray(blob[off_strings:off_strings + size_strings])
+    names = {}
+
+    def name_offset(name):
+        if name not in names:
+            key = name.encode() + b"\0"
+            at = 0
+            while True:
+                at = strings.find(key, at)
+                if at < 0 or at == 0 or strings[at - 1] == 0:
+                    break
+                at += 1
+            if at < 0:
+                at = len(strings)
+                strings.extend(key)
+            names[name] = at
+        return names[name]
+
+    def prop(name, value):
+        return struct.pack(">III", FDT_PROP, len(value), name_offset(name)) + _pad4(value)
+
+    added = {}
+    for panel, align in panels.items():
+        added[panel] = (prop("qcom,partial-update-enabled", b"single_roi\0")
+                        + prop("qcom,panel-roi-alignment", struct.pack(">6I", *align)))
+    replaced = {name_offset("qcom,partial-update-enabled"), name_offset("qcom,panel-roi-alignment")}
+
+    data = blob[off_struct:off_struct + size_struct]
+    out = bytearray()
+    path = []
+
+    def in_timing():
+        """Whether the current node is a timing node of a listed panel."""
+        return (len(path) >= 3 and path[-3] in added
+                and path[-2] == "qcom,mdss-dsi-display-timings"
+                and re.fullmatch(r"timing@[0-9a-f]+", path[-1]) is not None
+                and not any(p in OVERLAY_METADATA for p in path))
+
+    timings = 0
+    i = 0
+    while i < len(data):
+        token, = struct.unpack_from(">I", data, i)
+        if token == FDT_BEGIN_NODE:
+            end = data.index(b"\0", i + 4)
+            path.append(data[i + 4:end].decode())
+            nxt = i + 4 + len(_pad4(data[i + 4:end + 1]))
+        elif token == FDT_END_NODE:
+            if in_timing():
+                out += added[path[-3]]
+                timings += 1
+            path.pop()
+            nxt = i + 4
+        elif token == FDT_PROP:
+            length, nameoff = struct.unpack_from(">II", data, i + 4)
+            nxt = i + 12 + length + (-length % 4)
+            if nameoff in replaced and in_timing():
+                i = nxt
+                continue
+        elif token == FDT_NOP:
+            nxt = i + 4
+        elif token == FDT_END:
+            out += data[i:i + 4]
+            break
+        else:
+            raise KernelError(f"bad device tree token {token} at {i}")
+        out += data[i:nxt]
+        i = nxt
+    if path:
+        raise KernelError("unterminated device tree node")
+    if not timings:
+        return blob, 0
+
+    end = off_rsvmap
+    while True:
+        address, size = struct.unpack_from(">QQ", blob, end)
+        end += 16
+        if address == 0 and size == 0:
+            break
+    rsvmap = blob[off_rsvmap:end]
+    header_size = 40
+    new_rsvmap = header_size + (-header_size % 8)
+    new_struct = new_rsvmap + len(rsvmap)
+    new_strings = new_struct + len(out)
+    new_total = new_strings + len(strings)
+    header = struct.pack(">10I", FDT_MAGIC, new_total, new_struct, new_strings, new_rsvmap, version,
+                         last_comp, boot_cpu, len(strings), len(out))
+    return header + bytes(new_rsvmap - header_size) + rsvmap + bytes(out) + bytes(strings), timings
+
+
+def dtbo_add_partial_update(table, panels=PARTIAL_UPDATE_PANELS):
+    """(new DTBO table, timings) with partial update in the listed panels of its overlays."""
+    (magic, total, header_size, entry_size, count, entries_offset, page_size,
+     version) = struct.unpack_from(">8I", table, 0)
+    if magic != DTBO_MAGIC or entry_size != 32 or total > len(table):
+        raise KernelError("not a DTBO table")
+    if version != 0:
+        raise KernelError(f"DTBO table version {version}: compressed entries are not handled")
+    entries = [list(struct.unpack_from(">8I", table, entries_offset + 32 * k)) for k in range(count)]
+    first = entries_offset + 32 * count
+    blobs = {}
+    timings = 0
+    for size, offset, *_ in entries:
+        if offset in blobs:
+            continue
+        if offset < first or offset + size > total:
+            raise KernelError(f"DTBO entry at {offset} of {size} bytes is outside the table")
+        blobs[offset], edited = fdt_add_partial_update(table[offset:offset + size], panels)
+        timings += edited
+    if not timings:
+        return table, 0
+    # The overlays follow the entries in the order of their offsets, as the original table.
+    moved, at = {}, first
+    for offset in sorted(blobs):
+        moved[offset] = at
+        at += len(blobs[offset])
+    body = bytearray(table[:first])
+    struct.pack_into(">I", body, 4, at)
+    for k, entry in enumerate(entries):
+        entry[0], entry[1] = len(blobs[entry[1]]), moved[entry[1]]
+        struct.pack_into(">8I", body, entries_offset + 32 * k, *entry)
+    for offset in sorted(blobs):
+        body += blobs[offset]
+    return bytes(body), timings
 
 
 def kernel_release(kernel):
@@ -196,7 +359,8 @@ def extract(images, out):
     (out / "dtbs/stock.dtb").write_bytes(dtb)
     ramdisk_modules = write_modules(cpio_files(lz4_legacy(ramdisk)), "lib/modules/", out / "vendor_ramdisk")
 
-    (out / "dtbo.img").write_bytes(dtbo_table(images / "dtbo.img"))
+    dtbo, partial_update_timings = dtbo_add_partial_update(dtbo_table(images / "dtbo.img"))
+    (out / "dtbo.img").write_bytes(dtbo)
 
     if shutil.which("fsck.erofs") is None:
         raise SystemExit("fsck.erofs (erofs-utils) is required to read vendor_dlkm")
@@ -214,7 +378,7 @@ def extract(images, out):
             if not (out / listing).parent.joinpath(module).is_file():
                 raise KernelError(f"{listing} names {module}, which the image does not ship")
     return {"kernel_release": release, "vendor_ramdisk_modules": ramdisk_modules,
-            "vendor_dlkm_modules": dlkm_modules}
+            "vendor_dlkm_modules": dlkm_modules, "partial_update_timings": partial_update_timings}
 
 
 if __name__ == "__main__":

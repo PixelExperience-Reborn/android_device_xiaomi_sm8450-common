@@ -342,7 +342,8 @@ def main() -> int:
                 info["images"] = {name: digest for name, digest in entries}
                 (out / "provenance.json").write_text(json.dumps(info, indent=2) + "\n")
                 print(f"{lst}: kernel {info['kernel_release']}, {info['vendor_ramdisk_modules']} vendor_boot "
-                      f"and {info['vendor_dlkm_modules']} vendor_dlkm modules")
+                      f"and {info['vendor_dlkm_modules']} vendor_dlkm modules, partial update in "
+                      f"{info['partial_update_timings']} panel timings")
         if problems:
             print("[FAIL] proprietary files do not match the pinned OTA:")
             for line in problems:
