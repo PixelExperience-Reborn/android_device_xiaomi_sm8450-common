@@ -57,7 +57,9 @@ VERIFIED_A17 = {
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
     "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display",
-                             "config_color_mode_options_values"},
+                             "config_color_mode_options_values",
+                             # PixelExperience-Reborn packages/apps/Settings (pe_touch_polling_config.xml)
+                             "config_pe_supportsHighTouchPollingRate"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
     "com.android.wifi.resources": set("""
         config_wifi5ghzSupport config_wifi6ghzSupport config_wifiAllowMultipleNetworksOnSameAwareNdi
