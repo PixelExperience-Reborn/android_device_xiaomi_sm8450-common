@@ -3,7 +3,8 @@
 The stock charger driver reports battery/charge_counter in mAh (1616 at level 63
 with charge_full 2644000 uAh in a system_server heap dump of 15.12) and
 battery/current_now positive while the phone discharges with no charger
-(+424000 uA in the same dump). health/battery_units.h puts both right and
+(+424000 uA in the same dump); readings on the phone confirm both (754 at
+level 30, -403000 uA on a charger, +375000 uA without). health/battery_units.h puts both right and
 main.cpp applies it to every report and to the single property reads. The
 logic is built and run here with the host C++ compiler when there is one.
 """
@@ -50,6 +51,17 @@ int main() {
     if (s.Learn(0, false, false) != 0) return 15;
     if (s.Apply(-2000000) != 2000000) return 16;
     if (s.Apply(INT_MIN) != INT_MIN) return 17;
+
+    /* Termux readings of 15.12 at level 30: charge_counter 754 on a charger and
+     * 757 without; current_now -403000 charging, +375000 discharging. */
+    ChargeCounter phone;
+    if (phone.Uah(754, 30, full) != 754000) return 24;
+    CurrentSign phone_sign;
+    if (phone_sign.Learn(375000, false, false) != -375000) return 25;
+    if (phone_sign.Learn(-403000, true, true) != 403000) return 26;
+    CurrentSign phone_on_charger;
+    if (phone_on_charger.Learn(-160000, true, true) != 160000) return 27;
+    if (phone_on_charger.Learn(163000, false, false) != -163000) return 28;
 
     CurrentSign android_sign;                           /* a driver with Android's sign */
     if (android_sign.Learn(-424000, false, false) != -424000) return 18;
