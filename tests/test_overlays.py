@@ -64,7 +64,7 @@ VERIFIED_A17 = {
                              "config_pe_supportsHighTouchPollingRate"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
     # PixelExperience-Reborn packages/apps/ScreenResolution (res/values/config.xml)
-    "org.pixelexperience.screenresolution": {"config_partialUpdateAvailable"},
+    "org.pixelexperience.screenresolution": {"config_partialUpdateAvailable", "config_publishMiuiResolution"},
     "com.android.wifi.resources": set("""
         config_wifi5ghzSupport config_wifi6ghzSupport config_wifiAllowMultipleNetworksOnSameAwareNdi
         config_wifiApplicationCentricQosPolicyFeatureEnabled
