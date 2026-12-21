@@ -201,6 +201,34 @@ class Tools(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("hash mismatch: vendor/lib64/libx.so", result.stdout)
 
+    def test_another_pinned_ota(self):
+        # --source pins another official OTA (mondrian miuicamera/ota-source.json): only the
+        # --list lists are read, and its provenance names that OTA.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            digest = lambda b: hashlib.sha256(b).hexdigest()
+            product = tmp / "product"
+            (product / "priv-app/App").mkdir(parents=True)
+            (product / "priv-app/App/App.apk").write_bytes(b"apk")
+            source = tmp / "ota-source.json"
+            source.write_text(json.dumps({
+                "ota": {"file": "other-ota.zip", "size": 1, "urls": [], "post_build": "other/build",
+                        "payload_metadata": {"offset": 0, "size": 0, "sha256": "0" * 64}},
+                "partitions": {"product": {"size": 1, "sha256": "1" * 64, "filesystem": "erofs"}}}))
+            lst = tmp / "list.txt"
+            lst.write_text(f"# === App ===\nproduct/priv-app/App/App.apk|{digest(b'apk')}\n")
+            out = tmp / "out"
+            tool = [sys.executable, "-I", str(ROOT / "tools/extract_proprietary.py"), "--source", str(source)]
+            result = subprocess.run(tool, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--source requires --list", result.stderr)
+            subprocess.run(tool + ["--product-dir", str(product), "--list", f"{lst}={out}"],
+                           check=True, capture_output=True)
+            self.assertEqual((out / "proprietary/product/priv-app/App/App.apk").read_bytes(), b"apk")
+            provenance = json.loads((out / "proprietary/provenance.json").read_text())
+            self.assertEqual((provenance["ota"], provenance["ota_post_build"]), ("other-ota.zip", "other/build"))
+            self.assertEqual(provenance["partition_sha256"], {"product": "1" * 64})
+
     def test_system_partitions_and_system_as_root(self):
         # The IMS apps come from system_ext and product; one library from the
         # system image, whose files are under <image root>/system.

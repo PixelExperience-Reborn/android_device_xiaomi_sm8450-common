@@ -29,6 +29,12 @@ without downloading the images.
 The kernel list (mondrian/kernel-files.txt) names the stock boot, vendor_boot,
 dtbo and vendor_dlkm images the same way; tools/stock_kernel.py turns them into
 the kernel layout of vendor/xiaomi/mondrian/kernel (KERNEL_PATH of BoardConfig).
+
+--source JSON pins another official OTA in the same format as
+proprietary/ota-source.json (e.g. device/xiaomi/mondrian/miuicamera/ota-source.json,
+the Xiaomi 12 OTA of the camera app). With it, only the --list lists given are
+read (no firmware or kernel list by default), and --cache may be shared: the
+images are named after their own SHA-256.
 """
 from __future__ import annotations
 
@@ -279,14 +285,22 @@ def main() -> int:
     p.add_argument("--cache", type=Path,
                    help="keep the verified partition images here (<name>-<sha256>.img) and reuse them")
     p.add_argument("--jobs", type=int, default=6)
+    p.add_argument("--source", type=Path,
+                   help="ota-source.json of another official OTA (default: proprietary/ota-source.json); "
+                        "requires --list and disables the default firmware and kernel lists")
     args = p.parse_args()
+    if args.source and not args.list:
+        p.error("--source requires --list")
 
-    source = json.loads((ROOT / "proprietary/ota-source.json").read_text())
+    source = json.loads((args.source or ROOT / "proprietary/ota-source.json").read_text())
+    custom = args.source is not None
     pairs = [(Path(a.split("=", 1)[0]), Path(a.split("=", 1)[1])) for a in args.list] or default_lists()
     lists = [(lst, out, read_list(lst)) for lst, out in pairs]
-    fw_pairs = [(Path(a.split("=", 1)[0]), Path(a.split("=", 1)[1])) for a in args.firmware] or default_firmware()
+    fw_pairs = [(Path(a.split("=", 1)[0]), Path(a.split("=", 1)[1])) for a in args.firmware] \
+        or ([] if custom else default_firmware())
     fw_lists = [(lst, out, read_firmware(lst, source)) for lst, out in fw_pairs]
-    k_pairs = [(Path(a.split("=", 1)[0]), Path(a.split("=", 1)[1])) for a in args.kernel] or default_kernel()
+    k_pairs = [(Path(a.split("=", 1)[0]), Path(a.split("=", 1)[1])) for a in args.kernel] \
+        or ([] if custom else default_kernel())
     # The pinned images go next to the kernel directory, which stock_kernel.py rewrites.
     k_lists = [(lst, out.parent / f"{out.name}-images", read_firmware(lst, source, "kernel"), out)
                for lst, out in k_pairs]
