@@ -1,0 +1,12 @@
+# Written by hand.
+#
+# Recovery only. sepolicy.recovery is compiled from the policy sources without
+# system/sepolicy compat/plat_sepolicy_genfs_<version>.cil, so it lacks the
+# Android 17 platform label of /proc/sys/kernel/firmware_config that the main
+# policy gets from plat_sepolicy_genfs_202604.cil (BOARD_GENFS_LABELS_VERSION
+# defaults to BOARD_API_LEVEL). This gives recovery the same label; the main
+# policy is not changed, so there is no second genfscon for the same path.
+# init.recovery.qcom.rc writes force_sysfs_fallback there (see init.te).
+recovery_only(`
+genfscon proc /sys/kernel/firmware_config u:object_r:proc_firmware_config:s0
+')

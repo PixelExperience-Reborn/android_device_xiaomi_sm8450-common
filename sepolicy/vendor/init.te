@@ -1,0 +1,9 @@
+# Written by hand.
+#
+# init.recovery.qcom.rc forces the firmware sysfs fallback before it boots the
+# ADSP, so that ueventd loads its firmware from /vendor/firmware (the firmware
+# partition bind-mounted there). In normal boot the stock init.qti.kernel.rc does
+# the same from vendor_init, which system/sepolicy allows.
+recovery_only(`
+allow init proc_firmware_config:file w_file_perms;
+')

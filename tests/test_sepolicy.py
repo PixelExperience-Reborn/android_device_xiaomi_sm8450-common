@@ -330,6 +330,41 @@ class XiaomiAdditionsTest(unittest.TestCase):
                       te("vendor_qti_init_shell.te"))
         self.assertIn("r_dir_file(vendor_sensors, vendor_sysfs_graphics)", te("vendor_sensors.te"))
 
+    def test_genfs_labels_leave_platform_paths_alone(self):
+        # Android 17 compiles precompiled_sepolicy with
+        # compat/plat_sepolicy_genfs_<BOARD_GENFS_LABELS_VERSION>.cil (it defaults
+        # to BOARD_API_LEVEL): a vendor genfscon for one of its paths makes secilc
+        # fail ("Problems processing genfscon rules"). sepolicy.recovery is built
+        # without that file, so a recovery_only() copy of a platform label is fine
+        # if it gives the platform's type.
+        if QCOM_ROOTS is None:
+            self.skipTest("Qualcomm policy not found: set PE_QCOM_SEPOLICY_VNDR and PE_QCOM_SEPOLICY")
+        aosp = os.environ.get("PE_AOSP_SEPOLICY")
+        aosp = Path(aosp) if aosp else ROOT.parents[2] / "system/sepolicy"
+        plat_files = sorted((aosp / "compat").glob("plat_sepolicy_genfs_*.cil"))
+        if not plat_files:
+            self.skipTest("set PE_AOSP_SEPOLICY (system/sepolicy of Android 17)")
+        plat = {}
+        for f in plat_files:
+            for fs, path, ctype in re.findall(r'\(genfscon\s+(\S+)\s+"([^"]+)"\s+\(\S+\s+\S+\s+(\S+)', f.read_text()):
+                plat[(fs, path)] = ctype
+        self.assertIn(("sysfs", "/class/typec"), plat)
+        vendor, _ = QCOM_ROOTS
+        files = [vendor / d / "genfs_contexts" for d in GEN.QCOM_VENDOR_DIRS + GEN.QCOM_VENDOR_DEBUG_DIRS]
+        files += [tree / "sepolicy" / d / "genfs_contexts" for tree in TREES for d in ("vendor", "source")]
+        line = re.compile(r"(?m)^\s*genfscon\s+(\S+)\s+(\S+)\s+(?:-\S\s+)?\S+:\S+:(\w+):\S+")
+        for f in (f for f in files if f.is_file()):
+            text = "\n".join(l.split("#")[0] for l in f.read_text().splitlines())
+            recovery = "\n".join(re.findall(r"recovery_only\(`(.*?)'\)", text, re.S))
+            main = re.sub(r"recovery_only\(`.*?'\)", "", text, flags=re.S)
+            for fs, path, ctype in line.findall(main):
+                with self.subTest(file=str(f.relative_to(f.parents[2])), path=path):
+                    self.assertNotIn((fs, path), plat, "labelled by the platform as " + plat.get((fs, path), ""))
+            for fs, path, ctype in line.findall(recovery):
+                if (fs, path) in plat:
+                    with self.subTest(file=str(f.relative_to(f.parents[2])), recovery=path):
+                        self.assertEqual(ctype, plat[(fs, path)])
+
 
 if __name__ == "__main__":
     unittest.main()
