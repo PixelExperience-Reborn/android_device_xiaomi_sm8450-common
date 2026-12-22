@@ -219,11 +219,19 @@ class SepolicyTest(unittest.TestCase):
     def test_permissive_only_off_user_builds(self):
         board = "\n".join(l for l in (ROOT / "BoardConfigCommon.mk").read_text().splitlines()
                           if not l.lstrip().startswith("#"))
-        self.assertRegex(board, r"ifneq \(\$\(TARGET_BUILD_VARIANT\),user\)\n"
-                                r"BOARD_BOOTCONFIG \+= androidboot\.selinux=permissive\nendif")
-        self.assertNotIn("selinux=permissive", re.sub(r"ifneq \(\$\(TARGET_BUILD_VARIANT\),user\)\n"
-                                                      r"BOARD_BOOTCONFIG \+= androidboot\.selinux=permissive\nendif",
-                                                      "", board))
+        block = ("ifneq ($(TARGET_BUILD_VARIANT),user)\n"
+                 "ifeq ($(PE_SELINUX_ENFORCING),false)\n"
+                 "BOARD_BOOTCONFIG += androidboot.selinux=permissive\n"
+                 "endif\n"
+                 "endif\n")
+        self.assertEqual(board.count(block), 1)
+        self.assertNotIn("selinux=permissive", board.replace(block, ""))
+        # The switch: true or false only, set before the block.
+        m = re.search(r"^PE_SELINUX_ENFORCING \?= (\S+)$", board, re.M)
+        self.assertIsNotNone(m)
+        self.assertIn(m.group(1), ("true", "false"))
+        self.assertLess(m.start(), board.index(block))
+        self.assertIn("ifeq ($(filter true false,$(PE_SELINUX_ENFORCING)),)\n$(error ", board)
         if DEVICE:
             self.assertIn("BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor",
                           (DEVICE / "BoardConfig.mk").read_text())
