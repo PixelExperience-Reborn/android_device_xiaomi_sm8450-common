@@ -214,7 +214,8 @@ def manifest_hals(tree):
 SAME_PROCESS = "u:object_r:same_process_hal_file:s0"
 
 
-def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, aosp_sc, taken_fc=(), qcom_fc=None):
+def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, aosp_sc, taken_fc=(), qcom_fc=None,
+             taken_te=()):
     files = listed(tree)
     te, fcl, hwl, scl = [], [], [], []
     declared = set()
@@ -274,7 +275,7 @@ def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, 
             dom = stock.trans.get("vendor_shell_exec")
             declare(dom, "domain")
             rule = f"domain_auto_trans(init, vendor_shell_exec, {dom})"
-            if rule not in te:
+            if rule not in te and rule not in taken_te:
                 te.append(rule)
         elif seclabel:
             declare(seclabel, "domain")
@@ -334,10 +335,15 @@ def main():
     trees = [ROOT] + [t for t in [sibling("mondrian", "android_device_xiaomi_mondrian")] if t]
     common_out = {}
     common_fc = set()
+    common_te = set()
     stale = []
     for tree in trees:
         outputs = generate(tree, stock, args.stock, args.aosp, types | set(common_out), fc_keys, hw_keys, sc_keys,
-                           common_fc, qcom.keys["file_contexts"])
+                           common_fc, qcom.keys["file_contexts"], common_te)
+        # A rule the common tree writes (the transition of init to the vendor shell domain) is
+        # not written again by the device tree.
+        common_te.update(line for f, text in outputs.items() if f.name == "bringup.te"
+                         for line in text.splitlines() if line.startswith("domain_auto_trans("))
         # A context the common tree writes is not written again by the device tree.
         common_fc.update(line for f, text in outputs.items() if f.name == "file_contexts"
                          for line in text.splitlines()[1:])
