@@ -1,0 +1,3 @@
+# The stock display composer records its state in vendor.display.* (as in the stock OS3.0.8.0
+# policy; the Qualcomm policy lets it read them only).
+set_prop(hal_graphics_composer_default, vendor_display_prop)

@@ -1,0 +1,11 @@
+# Hand-written (not generated): files of the Qualcomm services and of the stock audio stack under
+# the types of the stock OS3.0.8.0 policy (vendor_sepolicy.cil of the OTA) that the Qualcomm
+# policy does not define; their contexts are in sepolicy/source/file_contexts.
+
+# /data/vendor/mac_addr (bt.mac, wlan.mac): the WLAN and Bluetooth addresses nv_mac reads from
+# the modem NV. The Bluetooth HAL loads bt.mac (without it, it makes up a random address).
+type vendor_mac_vendor_data_file, data_file_type, file_type;
+
+# /dev/socket/audio_us_socket_0 and _1: the sockets of the audio HAL and of the sensors HAL
+# (their rc in rootdir/etc/init) for the ultrasound proximity link between them.
+type audio_socket, file_type;

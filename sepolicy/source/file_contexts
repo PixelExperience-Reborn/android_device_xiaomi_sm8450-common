@@ -1,7 +1,10 @@
 # Written by hand: services built from source in this tree (not in the stock
-# policy, which tools/gen_bringup_sepolicy.py turns into sepolicy/vendor). The
-# device nodes (/dev/kgsl-3d0 and the rest) have their stock labels from the
-# Qualcomm policy (device/qcom/sepolicy_vndr/sm8450).
+# policy, which tools/gen_bringup_sepolicy.py turns into sepolicy/vendor), and the
+# labels of the stock OS3.0.8.0 policy that the Qualcomm policy does not give, for
+# the files and nodes the shipped stock blobs use (their types are declared in the
+# hand-written files of sepolicy/vendor). The other device nodes (/dev/kgsl-3d0 and
+# the rest) have their stock labels from the Qualcomm policy
+# (device/qcom/sepolicy_vndr/sm8450).
 
 # Qualcomm AIDL boot control (hardware/qcom-caf/bootctrl). Its recovery
 # variant runs with seclabel hal_bootctl_default from its own rc.
@@ -16,3 +19,13 @@
 
 # Qualcomm thermal AIDL service (hardware/qcom-caf/thermal).
 /(vendor|system/vendor)/bin/hw/android\.hardware\.thermal-service\.qti    u:object_r:hal_thermal_default_exec:s0
+
+# The WLAN and Bluetooth addresses nv_mac keeps (sepolicy/vendor/file.te).
+/data/vendor/mac_addr(/.*)?                                         u:object_r:vendor_mac_vendor_data_file:s0
+
+# The ultrasound proximity sockets of the audio and sensors HALs (sepolicy/vendor/file.te).
+/dev/socket/audio_us_socket_0                                       u:object_r:audio_socket:s0
+/dev/socket/audio_us_socket_1                                       u:object_r:audio_socket:s0
+
+# The audio event log of the xlogchar module (sepolicy/vendor/device.te).
+/dev/xlog                                                           u:object_r:sound_device:s0

@@ -239,5 +239,89 @@ class SepolicyTest(unittest.TestCase):
                        check=True)
 
 
+
+def te(name):
+    return (ROOT / "sepolicy/vendor" / name).read_text()
+
+
+class XiaomiAdditionsTest(unittest.TestCase):
+    """The hand-written additions of the stock policy to the Qualcomm domains (sepolicy/vendor)."""
+
+    STOCK_LABELS = {"/data/vendor/mac_addr(/.*)?": "vendor_mac_vendor_data_file",
+                    "/dev/socket/audio_us_socket_0": "audio_socket",
+                    "/dev/socket/audio_us_socket_1": "audio_socket",
+                    "/dev/xlog": "sound_device"}
+
+    def test_labels_are_those_of_stock(self):
+        contexts = {key: ctx.split(":")[2] for _, key, ctx in entries(ROOT, "file_contexts")}
+        for key, ctype in self.STOCK_LABELS.items():
+            self.assertEqual(contexts.get(key), ctype, key)
+        stock = os.environ.get("PE_STOCK_ROOT")
+        fc = Path(stock or "/nonexistent") / "vendor/etc/selinux/vendor_file_contexts"
+        if not fc.is_file():
+            self.skipTest("set PE_STOCK_ROOT (extracted OTA) to compare with the stock labels")
+        theirs = {l.split()[0]: l.split()[-1].split(":")[2] for l in fc.read_text().splitlines()
+                  if l.strip() and not l.startswith("#")}
+        for key, ctype in self.STOCK_LABELS.items():
+            self.assertEqual(theirs.get(key), ctype, key)
+
+    def test_mac_addresses_reach_wlan_and_bluetooth(self):
+        # init.qcom.rc makes the directory; nv_mac (vendor_wcnss_service) writes the addresses to it
+        # and to persist; the Bluetooth HAL reads bt.mac.
+        self.assertIn("mkdir /data/vendor/mac_addr 0770 system wifi", (ROOT / "rootdir/etc/init.qcom.rc").read_text())
+        self.assertIn("service vendor.nv_mac /vendor/bin/nv_mac", (ROOT / "rootdir/etc/init.target.rc").read_text())
+        wcnss = te("vendor_wcnss_service.te")
+        for rule in ("allow vendor_wcnss_service vendor_mac_vendor_data_file:file { create rw_file_perms setattr };",
+                     "allow vendor_wcnss_service mnt_vendor_file:file { create rw_file_perms setattr };",
+                     "allow vendor_wcnss_service vendor_persist_bluetooth_file:file { r_file_perms setattr };"):
+            self.assertIn(rule, wcnss)
+        self.assertIn("allow hal_bluetooth_default vendor_mac_vendor_data_file:file r_file_perms;",
+                      te("hal_bluetooth_default.te"))
+
+    def test_audio_stack_nodes(self):
+        audio = te("hal_audio_default.te")
+        self.assertIn("allow hal_audio_default sound_device:chr_file rw_file_perms;", audio)
+        self.assertIn("allow hal_audio_default hal_sensors_default:unix_stream_socket connectto;", audio)
+        self.assertIn("allow hal_sensors_default hal_audio_default:unix_stream_socket connectto;",
+                      te("hal_sensors_default.te"))
+        # The stock vendor ueventd.rc (shipped) gives /dev/xlog to the audio group.
+        self.assertRegex((ROOT / "proprietary-files.txt").read_text(), r"(?m)^vendor/etc/ueventd\.rc\|")
+        for rc in ("android.hardware.audio.service_sm8450.rc", "android.hardware.sensors@2.1-service-multihal_sm8450.rc"):
+            self.assertIn("socket audio_us_socket_", (ROOT / "rootdir/etc/init" / rc).read_text())
+
+    def test_vendor_init_sets_the_vendor_prop_keys(self):
+        # vendor_init loads vendor.prop: a key it may not set is dropped under enforcing SELinux.
+        props = (ROOT / "vendor.prop").read_text()
+        rules = te("vendor_init.te")
+        for key, ptype in (("persist.vendor.ssr.restart_level", "vendor_ssr_prop"),
+                           ("persist.vendor.cne.feature", "vendor_cnd_prop")):
+            self.assertRegex(props, rf"(?m)^{re.escape(key)}=")
+            self.assertIn(f"set_prop(vendor_init, {ptype})", rules)
+        # Keys of the platform namespaces no vendor file reads, and rc triggers that set
+        # properties vendor_init may not set, are left out.
+        for key in ("audio.sys.", "persist.audio.", "ro.qc.sdk.audio.", "ro.mediaserver.64b.enable",
+                    "ro.vendor.media_performance_class", "persist.vendor.bt.a2dp_offload_cap"):
+            self.assertNotRegex(props, rf"(?m)^{re.escape(key)}")
+        rc = (ROOT / "rootdir/etc/init.qcom.rc").read_text()
+        self.assertNotIn("setprop rild.libpath", rc)
+        self.assertNotIn("setprop persist.dbg.keep_debugfs_mounted", rc)
+
+    def test_perf_hal_boosts_display_threads(self):
+        perf = te("vendor_hal_perf_default.te")
+        self.assertIn("allow vendor_hal_perf_default { surfaceflinger system_server hal_graphics_composer_default }"
+                      ":file append;", perf)
+        self.assertNotIn("set_prop(vendor_hal_perf_default, vendor_wlc_prop)", perf)  # system property
+        self.assertIn("set_prop(hal_graphics_composer_default, vendor_display_prop)",
+                      te("hal_graphics_composer_default.te"))
+
+    def test_post_boot_script_and_sensors_daemon(self):
+        # init.kernel.post_boot-cape.sh (shipped) writes msm_performance; sscrpcd reads the display.
+        self.assertRegex((ROOT / "proprietary-files.txt").read_text(),
+                         r"(?m)^vendor/bin/init\.kernel\.post_boot-cape\.sh\|")
+        self.assertIn("allow vendor_qti_init_shell vendor_sysfs_msm_perf:file w_file_perms;",
+                      te("vendor_qti_init_shell.te"))
+        self.assertIn("r_dir_file(vendor_sensors, vendor_sysfs_graphics)", te("vendor_sensors.te"))
+
+
 if __name__ == "__main__":
     unittest.main()

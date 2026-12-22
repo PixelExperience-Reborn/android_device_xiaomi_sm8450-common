@@ -1,0 +1,4 @@
+# The Qualcomm Bluetooth HAL loads the address nv_mac keeps in /data/vendor/mac_addr/bt.mac (as in
+# the stock OS3.0.8.0 policy); without it, it makes up a random address of its own.
+allow hal_bluetooth_default vendor_mac_vendor_data_file:dir search;
+allow hal_bluetooth_default vendor_mac_vendor_data_file:file r_file_perms;

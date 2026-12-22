@@ -1,0 +1,13 @@
+# nv_mac (vendor.nv_mac of init.target.rc) and cnss-daemon on top of the Qualcomm policy, as in
+# the stock OS3.0.8.0 policy. nv_mac reads the WLAN and Bluetooth addresses from the modem NV and
+# the Bluetooth NV of /mnt/vendor/persist/bluetooth, and keeps the addresses in
+# /data/vendor/mac_addr (bt.mac, wlan.mac) and /mnt/vendor/persist/wlan/wlan_mac.bin, which the
+# WLAN driver loads as firmware (vendor/firmware/wlan/qca_cld/qca6490/wlan_mac.bin links to it).
+allow vendor_wcnss_service vendor_mac_vendor_data_file:dir { rw_dir_perms setattr };
+allow vendor_wcnss_service vendor_mac_vendor_data_file:file { create rw_file_perms setattr };
+allow vendor_wcnss_service mnt_vendor_file:dir { create add_name write r_dir_perms };
+allow vendor_wcnss_service mnt_vendor_file:file { create rw_file_perms setattr };
+allow vendor_wcnss_service vendor_persist_bluetooth_file:dir { r_dir_perms setattr };
+allow vendor_wcnss_service vendor_persist_bluetooth_file:file { r_file_perms setattr };
+# cnss-daemon reads back the network sysfs nodes the Qualcomm policy lets it write.
+allow vendor_wcnss_service sysfs_net:file read;

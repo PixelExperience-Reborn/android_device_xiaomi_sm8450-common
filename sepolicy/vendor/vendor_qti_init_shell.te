@@ -1,0 +1,4 @@
+# The stock post-boot script (init.kernel.post_boot-cape.sh, vendor_qti_init_shell) turns off the
+# log of msm_performance (/sys/kernel/msm_performance/parameters/splh_log_level), as in the stock
+# OS3.0.8.0 policy.
+allow vendor_qti_init_shell vendor_sysfs_msm_perf:file w_file_perms;

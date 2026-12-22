@@ -1,0 +1,6 @@
+# Keys of vendor.prop (the vendor build.prop, which vendor_init loads: a key whose property
+# vendor_init may not set is dropped under enforcing SELinux), as in the stock OS3.0.8.0 policy:
+# persist.vendor.ssr.restart_level (vendor_ssr_prop) and persist.vendor.cne.feature
+# (vendor_cnd_prop; stock set it from the system build.prop, which init loads).
+set_prop(vendor_init, vendor_ssr_prop)
+set_prop(vendor_init, vendor_cnd_prop)

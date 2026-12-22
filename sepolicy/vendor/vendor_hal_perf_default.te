@@ -1,0 +1,16 @@
+# The stock perf HAL (vendor.qti.hardware.perf-hal-service) on top of the Qualcomm policy, as in
+# the stock OS3.0.8.0 policy. Its perflocks (vendor/etc/perf/commonresourceconfigs.xml) find the
+# threads of the display, power, audio and fingerprint processes in /proc/<pid> (task, cmdline,
+# sched_group_id), boost them through /proc/<pid>/sched_boost (opened for append), and set the
+# scheduler tunables of /proc/sys/kernel and the thermal nodes; it also raises kernel threads.
+r_dir_file(vendor_hal_perf_default, { surfaceflinger system_server hal_graphics_composer_default })
+allow vendor_hal_perf_default { surfaceflinger system_server hal_graphics_composer_default }:file append;
+allow vendor_hal_perf_default { surfaceflinger system_server hal_graphics_composer_default }:process getpgid;
+r_dir_file(vendor_hal_perf_default, { hal_power_default hal_fingerprint_server })
+allow vendor_hal_perf_default hal_audio_default:dir search;
+allow vendor_hal_perf_default hal_audio_default:file { open read };
+allow vendor_hal_perf_default kernel:process setsched;
+allow vendor_hal_perf_default proc_sched:file rw_file_perms;
+allow vendor_hal_perf_default sysfs_thermal:file { append write };
+# Not ported: its set of vendor_wlc_prop, a system property of device/qcom/sepolicy (system_ext)
+# that the Android 17 policy keeps vendor processes from setting.

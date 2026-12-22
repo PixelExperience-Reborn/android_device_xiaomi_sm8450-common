@@ -1,0 +1,6 @@
+# Hand-written (not generated): device nodes of the stock kernel modules (vendor_dlkm of the
+# OS3.0.8.0 OTA) under the types of the stock policy; contexts in sepolicy/source/file_contexts.
+
+# xlogchar: /dev/xlog (0660 system:audio in the stock vendor ueventd.rc), the event log that
+# libxlog of the audio HAL, PAL and sound trigger writes.
+type sound_device, dev_type;

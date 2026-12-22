@@ -1,0 +1,4 @@
+# The sensors HAL side of the ultrasound proximity link with the audio HAL (as in the stock
+# OS3.0.8.0 policy): audio_us_socket_1 is its own socket, audio_us_socket_0 that of the audio HAL.
+allow hal_sensors_default audio_socket:sock_file rw_file_perms;
+allow hal_sensors_default hal_audio_default:unix_stream_socket connectto;

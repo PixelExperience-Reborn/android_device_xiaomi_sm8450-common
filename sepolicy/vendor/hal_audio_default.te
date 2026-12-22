@@ -1,0 +1,14 @@
+# The stock audio HAL (audio.primary.taro with PAL, AGM and sound trigger) on top of the Qualcomm
+# policy, as in the stock OS3.0.8.0 policy:
+# - the audio event log of libxlog (/dev/xlog);
+allow hal_audio_default sound_device:chr_file rw_file_perms;
+# - the ultrasound proximity link with the sensors HAL (audio_us_socket_0 is its own socket,
+#   audio_us_socket_1 that of the sensors HAL);
+allow hal_audio_default audio_socket:sock_file rw_file_perms;
+allow hal_audio_default hal_sensors_default:unix_stream_socket connectto;
+# - its state in vendor.audio.* (property service writes denied on the device, permissive);
+set_prop(hal_audio_default, vendor_audio_prop)
+# - the speaker protection calibration it keeps in /mnt/vendor/persist/audio (the Qualcomm
+#   policy lets it read only), and the listing of the persist root.
+allow hal_audio_default vendor_persist_audio_file:file { append write };
+allow hal_audio_default mnt_vendor_file:dir r_dir_perms;

@@ -1,0 +1,4 @@
+# The sensors RPC daemon (sscrpcd, vendor_sensors) opens files for the algorithms of the sensors
+# DSP; the light sensor under the display reads the display state (as in the stock OS3.0.8.0
+# policy; the Xiaomi display feature nodes are in the device trees).
+r_dir_file(vendor_sensors, vendor_sysfs_graphics)
