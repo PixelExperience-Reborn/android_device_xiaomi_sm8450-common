@@ -232,6 +232,17 @@ class BringupDiagnosticsTest(unittest.TestCase):
         # Bounded: 64 MiB for this boot and as much for the one before it.
         self.assertLessEqual(size_kib * (files + 1), 64 * 1024)
 
+    def test_a_hung_boot_records_what_system_server_waits_for(self):
+        script = (ROOT / "rootdir/bin/pe_bootlog_data.sh").read_text()
+        # Only while the boot has not completed, then stopped with the service.
+        self.assertIn('[ "$(getprop sys.boot_completed)" = 1 ] && exit 0', script)
+        self.assertIn('debuggerd -j "$pid"', script)
+        self.assertIn('service list > "$out/services.txt"', script)
+        # Only init service states and boot timings of the properties: the rest
+        # can hold identifiers of the device or of its owner.
+        self.assertIn("getprop | grep -E '^\\[(init\\.svc\\.", script)
+        self.assertLess(script.index(") &\n"), script.index("exec /system/bin/logcat"))
+
 
 class BootJarsTest(unittest.TestCase):
     def test_boot_jars_are_not_in_this_namespace(self):
