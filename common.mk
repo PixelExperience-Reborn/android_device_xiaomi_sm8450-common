@@ -164,16 +164,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.thermal-service.qti
 
-# Vibrator: the Qualcomm vibrator AIDL service (vendor/qcom/opensource/vibrator,
-# AIDL vibrator 2, with its own rc and VINTF fragment) on the haptics driver of
-# the stock kernel (qcom-hv-haptics, an EV_FF input device), with the effect
-# library the PE base selects (libqtivibratoreffect). The framework uses
-# IVibrator/default; the stock Xiaomi service registers only
-# "vibratorfeature" and is not shipped. The input devices the vibrator HAL
-# owns are excluded from the input framework.
-$(call soong_config_set,vibrator,vibratortargets,vibratoraidlV2target)
-PRODUCT_PACKAGES += \
-    vendor.qti.hardware.vibrator.service
+# Vibrator: the HAL is the device tree's (mondrian: the stock HyperOS one,
+# IVibrator/vibratorfeature, with the waveforms tuned for its motor). The
+# Qualcomm vibrator AIDL service of vendor/qcom/opensource/vibrator is not
+# shipped: a "default" instance would be taken first by the framework. The
+# haptics input devices of the stock kernel (qcom-hv-haptics, an EV_FF device
+# the vibrator HAL drives) are excluded from the input framework, as stock.
 PRODUCT_COPY_FILES += \
     vendor/qcom/opensource/vibrator/excluded-input-devices.xml:$(TARGET_COPY_OUT_VENDOR)/etc/excluded-input-devices.xml
 

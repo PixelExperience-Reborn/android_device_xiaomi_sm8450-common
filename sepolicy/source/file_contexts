@@ -16,9 +16,6 @@
 # Qualcomm thermal AIDL service (hardware/qcom-caf/thermal).
 /(vendor|system/vendor)/bin/hw/android\.hardware\.thermal-service\.qti    u:object_r:hal_thermal_default_exec:s0
 
-# Qualcomm vibrator AIDL service (vendor/qcom/opensource/vibrator).
-/(vendor|system/vendor)/bin/hw/vendor\.qti\.hardware\.vibrator\.service    u:object_r:hal_vibrator_default_exec:s0
-
 # GPU: the device node of the Adreno driver, as the stock vendor_file_contexts
 # labels it (gpu_device, which the platform policy lets apps use).
 /dev/kgsl-3d0                                   u:object_r:gpu_device:s0

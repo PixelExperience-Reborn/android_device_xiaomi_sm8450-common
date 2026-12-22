@@ -356,15 +356,17 @@ class VintfTest(unittest.TestCase):
         contexts = (ROOT / "sepolicy/source/file_contexts").read_text()
         self.assertIn(r"android\.hardware\.health-service\.qti    u:object_r:hal_health_default_exec:s0", contexts)
 
-    def test_vibrator_is_the_qualcomm_aidl_hal_from_source(self):
-        # The framework needs IVibrator/default; the stock Xiaomi service
-        # registers "vibratorfeature" only and stays out.
+    def test_vibrator_hal_is_the_device_trees(self):
+        # The device tree ships the vibrator HAL (mondrian: the stock HyperOS one,
+        # IVibrator/vibratorfeature). The Qualcomm one would declare IVibrator/default,
+        # which the framework takes first, so it is not shipped.
         common = (ROOT / "common.mk").read_text()
-        self.assertRegex(common, r"(?m)^\s+vendor\.qti\.hardware\.vibrator\.service$")
-        self.assertIn("$(call soong_config_set,vibrator,vibratortargets,vibratoraidlV2target)", common)
-        self.assertNotIn("vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service", self.listed)
-        contexts = (ROOT / "sepolicy/source/file_contexts").read_text()
-        self.assertIn(r"vendor\.qti\.hardware\.vibrator\.service    u:object_r:hal_vibrator_default_exec:s0", contexts)
+        self.assertNotIn("vendor.qti.hardware.vibrator.service", common)
+        self.assertNotIn("soong_config_set,vibrator,", common)
+        self.assertIn("vendor/qcom/opensource/vibrator/excluded-input-devices.xml:"
+                      "$(TARGET_COPY_OUT_VENDOR)/etc/excluded-input-devices.xml", common)
+        self.assertNotIn("vibrator", (ROOT / "sepolicy/source/file_contexts").read_text())
+        self.assertNotIn("android.hardware.vibrator", (ROOT / "vintf/manifest.xml").read_text())
 
     def test_power_is_the_qualcomm_aidl_hal_from_source(self):
         # Stock power is AIDL 1, below level 7; the source service is AIDL 3.

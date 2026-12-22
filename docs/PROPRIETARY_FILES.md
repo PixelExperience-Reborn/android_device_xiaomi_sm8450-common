@@ -11,8 +11,9 @@ and how they are reproduced.
   (display, AudioReach PAL/AGM, IPACM, thermal, USB, Wi-Fi, lights, GNSS):
   their source repositories (`hardware/qcom-caf`, `vendor/qcom/opensource`)
   are not in the manifest. The HALs Android 17 does not accept at FCM level 7
-  (health, power, Bluetooth audio, supplicant/hostapd, IR, vibrator `default`,
-  fingerprint UDFPS, NFC) come from source (docs/A17_HAL_MATRIX.md).
+  (health, power, Bluetooth audio, supplicant/hostapd, IR, fingerprint UDFPS,
+  NFC) come from source; the stock vibrator HAL (`vibratorfeature`) is
+  mondrian's (docs/A17_HAL_MATRIX.md).
   `tests/test_proprietary_files.py` rejects excluded and AOSP-built files.
 * Files come from **one** official Xiaomi OTA for mondrian (its `vendor` and
   `odm` partitions), never from another device, another ROM or a third-party
