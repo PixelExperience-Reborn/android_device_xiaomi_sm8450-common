@@ -35,8 +35,10 @@ The mount point directories `/vendor/firmware_mnt`, `/vendor/dsp` and
 `/vendor/bt_firmware` are created in the vendor image by `rootdir/Android.mk`;
 the verify stage of the build checks them in the built `vendor.img`. The
 SELinux types of the `context=` options (`firmware_file`, `bt_firmware_file`,
-`vendor_qmcs_file`) are declared by `tools/gen_bringup_sepolicy.py` since
-28.11.2026; before that the kernel rejected the contexts (errno -22) and the
+`vendor_qmcs_file`) and their `associate` rules come from the Qualcomm sm8450
+policy (`device/qcom/sepolicy_vndr/sm8450`, as in the stock policy) since
+22.12.2026, and from `tools/gen_bringup_sepolicy.py` from 28.11.2026 until
+then; before 28.11.2026 the kernel rejected the contexts (errno -22) and the
 modem partition, with the ADSP, CDSP, modem, IPA and Wi-Fi firmware, was never
 mounted.
 

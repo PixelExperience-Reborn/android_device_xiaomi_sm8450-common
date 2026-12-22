@@ -20,5 +20,23 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
           path: .ci/mondrian
           persist-credentials: false
+      # The Qualcomm sm8450 policy BoardConfigCommon.mk includes, at the
+      # branch the manifest pins (tests/test_sepolicy.py skips without it).
+      - name: Check out the Qualcomm vendor policy
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: PixelExperience-Reborn/device_qcom_sepolicy_vndr_sm8450
+          ref: port/a17-mondrian-sepolicy-20261222
+          path: .ci/sepolicy_vndr
+          persist-credentials: false
+      - name: Check out the Qualcomm system_ext and product policy
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: PixelExperience-Reborn/device_qcom_sepolicy
+          ref: port/a17-mondrian-sepolicy-20261222
+          path: .ci/sepolicy
+          persist-credentials: false
       - name: Check independent hardware source boundaries
         run: python3 -m unittest discover -s tests -v

@@ -24,12 +24,15 @@ what the services this build ships need:
   declare fails with EINVAL even permissive, which would leave the ADSP, CDSP,
   modem and IPA firmware of /vendor/firmware_mnt unmounted.
 
-Types the AOSP 17 platform policy already defines are not redeclared. Allow
-rules are not generated, except the stock ``associate`` of a mount context type
-with itself: they come from the denials of the device, before SELinux is
-switched to enforcing.
+Types, HAL attributes and context entries that the AOSP 17 platform policy or
+the Qualcomm policy (device/qcom/sepolicy_vndr/sm8450 and device/qcom/sepolicy,
+with the directories its SEPolicy.mk adds for TARGET_BOARD_PLATFORM taro) already
+define are not redeclared: what is left is what Xiaomi adds on top of Qualcomm
+in the stock policy. Allow rules are not generated, except the stock
+``associate`` of a mount context type with itself.
 
 Usage: gen_bringup_sepolicy.py --stock <extracted OTA root> --aosp <system/sepolicy>
+       --qcom-vendor <device/qcom/sepolicy_vndr/sm8450> --qcom-system <device/qcom/sepolicy>
        [--check]
 """
 import argparse
@@ -65,7 +68,7 @@ def aosp_types(aosp):
     for d in ("public", "vendor"):
         for f in (aosp / d).glob("*.te"):
             text = f.read_text()
-            types.update(re.findall(r"(?m)^\s*type\s+(\w+)", text))
+            types.update(re.findall(r"(?m)^\s*type\s+([\w-]+)", text))
     return types
 
 
@@ -82,6 +85,46 @@ def aosp_contexts(aosp, name):
                 if line and not line.startswith("#"):
                     keys.add(line.split()[0])
     return keys
+
+
+# The directories device/qcom/sepolicy_vndr/sm8450/SEPolicy.mk adds, TARGET_BOARD_PLATFORM taro.
+QCOM_VENDOR_DIRS = ("", "generic/vendor/common", "generic/vendor/common/attribute", "qva/vendor/ssg",
+                    "qva/vendor/common", "generic/vendor/taro", "qva/vendor/taro")
+# Added on userdebug and eng only: a type declared here must not be declared by the trees either.
+QCOM_VENDOR_DEBUG_DIRS = ("generic/vendor/test", "qva/vendor/test", "qva/vendor/test/sysmonapp")
+QCOM_SYSTEM_DIRS = ("generic/public", "generic/public/attribute", "qva/public", "qva/public/attribute",
+                    "generic/private", "qva/private", "generic/product/public", "qva/product/public",
+                    "generic/product/private", "qva/product/private")
+
+
+class Qcom:
+    """What the Qualcomm policy the build includes declares."""
+
+    def __init__(self, vendor_root, system_root):
+        dirs = [vendor_root / d for d in QCOM_VENDOR_DIRS] + [system_root / d for d in QCOM_SYSTEM_DIRS]
+        self.types, self.hal_attrs = self._declared(dirs)
+        self.debug_types, _ = self._declared([vendor_root / d for d in QCOM_VENDOR_DEBUG_DIRS])
+        self.keys = {}
+        for name in ("file_contexts", "hwservice_contexts", "service_contexts"):
+            self.keys[name] = {}
+            for d in dirs:
+                f = d / name
+                if f.is_file():
+                    for line in f.read_text().splitlines():
+                        line = line.split("#")[0].strip()
+                        if line:
+                            self.keys[name][line.split()[0]] = line.split()[-1]
+
+    @staticmethod
+    def _declared(dirs):
+        types, hal_attrs = set(), set()
+        for d in dirs:
+            for f in sorted(d.glob("*")) if d.is_dir() else ():
+                if f.is_file() and (f.suffix == ".te" or f.name == "attributes"):
+                    text = f.read_text()
+                    types.update(re.findall(r"(?m)^\s*type\s+([\w-]+)", text))
+                    hal_attrs.update(re.findall(r"(?m)^\s*hal_attribute\((\w+)\)", text))
+        return types, hal_attrs
 
 
 class Stock:
@@ -171,7 +214,7 @@ def manifest_hals(tree):
 SAME_PROCESS = "u:object_r:same_process_hal_file:s0"
 
 
-def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, aosp_sc, taken_fc=()):
+def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, aosp_sc, taken_fc=(), qcom_fc=None):
     files = listed(tree)
     te, fcl, hwl, scl = [], [], [], []
     declared = set()
@@ -218,7 +261,7 @@ def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, 
             if etype == "vendor_shell_exec":
                 continue
             declare(etype, "exec")
-            if line.split()[0] not in aosp_fc and line not in fcl:
+            if line.split()[0] not in aosp_fc and line.split()[0] not in (qcom_fc or {}) and line not in fcl:
                 fcl.append(line)
             dom = seclabel or stock.trans.get(etype)
             if dom:
@@ -236,7 +279,7 @@ def generate(tree, stock, stock_root, aosp, platform_types, aosp_fc, aosp_hwsc, 
         elif seclabel:
             declare(seclabel, "domain")
     for rx, ctx, line in stock.fc:
-        if ctx != SAME_PROCESS or rx in aosp_fc or line in fcl or line in taken_fc:
+        if ctx != SAME_PROCESS or rx in aosp_fc or rx in (qcom_fc or {}) or line in fcl or line in taken_fc:
             continue
         try:
             if any(re.fullmatch(rx, "/" + f) for f in files):
@@ -275,26 +318,32 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     cli.add_argument("--stock", type=Path, required=True)
     cli.add_argument("--aosp", type=Path, required=True)
+    cli.add_argument("--qcom-vendor", type=Path, required=True, help="device/qcom/sepolicy_vndr/sm8450")
+    cli.add_argument("--qcom-system", type=Path, required=True, help="device/qcom/sepolicy")
     cli.add_argument("--check", action="store_true", help="fail if the committed files differ")
     args = cli.parse_args()
     stock = Stock(args.stock)
-    types = aosp_types(args.aosp)
+    qcom = Qcom(args.qcom_vendor, args.qcom_system)
+    types = aosp_types(args.aosp) | qcom.types | {"hal_" + a for a in qcom.hal_attrs}
     fc_keys = aosp_contexts(args.aosp, "file_contexts")
-    hw_keys = aosp_contexts(args.aosp, "hwservice_contexts")
-    sc_keys = aosp_contexts(args.aosp, "service_contexts")
+    hw_keys = aosp_contexts(args.aosp, "hwservice_contexts") | set(qcom.keys["hwservice_contexts"])
+    sc_keys = aosp_contexts(args.aosp, "service_contexts") | set(qcom.keys["service_contexts"])
+    conflicts = [f"{k}: stock {c}, Qualcomm {qcom.keys['file_contexts'][k]}" for k, _, c in
+                 ((line.split()[0], 0, line.split()[-1]) for _, _, line in stock.fc)
+                 if k in qcom.keys["file_contexts"] and qcom.keys["file_contexts"][k] != c]
     trees = [ROOT] + [t for t in [sibling("mondrian", "android_device_xiaomi_mondrian")] if t]
     common_out = {}
     common_fc = set()
     stale = []
     for tree in trees:
         outputs = generate(tree, stock, args.stock, args.aosp, types | set(common_out), fc_keys, hw_keys, sc_keys,
-                           common_fc)
+                           common_fc, qcom.keys["file_contexts"])
         # A context the common tree writes is not written again by the device tree.
         common_fc.update(line for f, text in outputs.items() if f.name == "file_contexts"
                          for line in text.splitlines()[1:])
         # Types and HAL attributes the common tree declares are not redeclared by the device tree.
         common_out.update({t: 1 for f, text in outputs.items() if f.name == "bringup.te"
-                           for t in re.findall(r"(?m)^type (\w+)", text)
+                           for t in re.findall(r"(?m)^type ([\w-]+)", text)
                            + ["hal_" + a for a in re.findall(r"(?m)^hal_attribute\((\w+)\)", text)]})
         for path, text in outputs.items():
             if args.check:
@@ -303,6 +352,13 @@ def main():
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
+        clash = sorted(set(re.findall(r"(?m)^type ([\w-]+)", outputs[tree / "sepolicy/vendor/bringup.te"]))
+                       & qcom.debug_types)
+        if clash:
+            sys.exit(f"{tree.name}: declared by the Qualcomm userdebug policy too: {', '.join(clash)}")
+    if conflicts:
+        print("stock file contexts that differ from the Qualcomm ones (the Qualcomm entry is kept):\n  "
+              + "\n  ".join(conflicts), file=sys.stderr)
     if stale:
         sys.exit("stale: " + ", ".join(stale))
 
