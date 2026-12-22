@@ -14,10 +14,24 @@
 #                                        completes, rotated: at most 4 files
 #                                        of 512 KiB (/metadata is 16 MiB)
 #
-# logd starts on init, so logcat can read from post-fs on. Once the boot has
-# completed the log stays in logd and in bugreports: logcat stops writing to
-# /metadata, so the CPU and the UFS can idle and the battery is not drained
-# by a reader that wakes up for every log line.
+# The same log goes in full to /data once it is mounted, for a boot that hangs
+# after that (on the boot animation): 2 MiB on /metadata hold only seconds of
+# a busy boot, and the next boot overwrites them. Each slot has its own
+# directory, which the build of the other slot does not touch, so after a
+# switch back to the slot that boots, the log of the hang can be read there
+# with root (Virtual A/B: recovery cannot flash over a slot whose update has
+# not booted, so switching the slot back is the way out of a hang):
+#
+#   /data/misc/pe_bootlog/boot_<slot>/logcat.txt*        this boot, at most
+#                                                        8 files of 8 MiB
+#   /data/misc/pe_bootlog/boot_<slot>.prev/logcat.txt*   the boot before it
+#                                                        on the same slot
+#
+# logd starts on init, so logcat can read from post-fs on, and from
+# post-fs-data it also has the boot so far in its buffers. Once the boot has
+# completed the log stays in logd and in bugreports: both readers stop, so the
+# CPU and the UFS can idle and the battery is not drained by a reader that
+# wakes up for every log line.
 
 on post-fs
     mkdir /metadata/pe_bootlog 0770 root log
@@ -32,5 +46,18 @@ service pe_bootlog /system/bin/logcat -b all -v threadtime -f /metadata/pe_bootl
     disabled
     oneshot
 
+on post-fs-data
+    mkdir /data/misc/pe_bootlog 0770 root log
+    start pe_bootlog_data
+
+# rootdir/bin/pe_bootlog_data.sh keeps the previous log of the slot and execs logcat.
+service pe_bootlog_data /system/bin/sh /system_ext/bin/pe_bootlog_data.sh
+    user root
+    group log
+    seclabel u:r:su:s0
+    disabled
+    oneshot
+
 on property:sys.boot_completed=1
     stop pe_bootlog
+    stop pe_bootlog_data

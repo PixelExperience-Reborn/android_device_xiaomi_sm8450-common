@@ -270,11 +270,13 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.fastboot-service.example_recovery
 
-# Bring-up log on /metadata, readable in recovery (userdebug and eng only;
-# see BoardConfigCommon.mk for the reboot target of fatal init errors).
+# Bring-up log on /metadata, readable in recovery, and per slot on /data,
+# readable from the other slot after a hang (userdebug and eng only; see
+# BoardConfigCommon.mk for the reboot target of fatal init errors).
 ifneq ($(TARGET_BUILD_VARIANT),user)
 PRODUCT_COPY_FILES += \
-    device/xiaomi/sm8450-common/rootdir/etc/init/debug/pe_bootlog.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/pe_bootlog.rc
+    device/xiaomi/sm8450-common/rootdir/etc/init/debug/pe_bootlog.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/pe_bootlog.rc \
+    device/xiaomi/sm8450-common/rootdir/bin/pe_bootlog_data.sh:$(TARGET_COPY_OUT_SYSTEM_EXT)/bin/pe_bootlog_data.sh
 endif
 
 # Xiaomi mondrian uses dynamic partitions and A/B. The board-level EROFS
