@@ -197,14 +197,13 @@ include device/qcom/sepolicy_vndr/sm8450/SEPolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
 # Contexts of the services built from source here (hand written).
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/source
-# SELinux mode of userdebug and eng builds. PE_SELINUX_ENFORCING := false: they
-# boot permissive (init honours androidboot.selinux=permissive only on them),
-# every denial is logged and nothing is blocked, while the policy is checked on
-# the device (tools/avcdiag/pe_avc_diag.sh of the mondrian tree collects the
-# denials). true: enforcing as user builds; root can still run setenforce 0 on
-# them. User builds are always enforcing. Set here, or in the environment of the
-# build.
-PE_SELINUX_ENFORCING ?= false
+# SELinux mode of userdebug and eng builds. true: enforcing as user builds (the
+# policy covers the services of this build; root can still run setenforce 0, and
+# tools/avcdiag/pe_avc_diag.sh of the mondrian tree collects the denials).
+# false: they boot permissive (init honours androidboot.selinux=permissive only
+# on them), every denial is logged and nothing is blocked. User builds are
+# always enforcing. Set here, or in the environment of the build.
+PE_SELINUX_ENFORCING ?= true
 ifeq ($(filter true false,$(PE_SELINUX_ENFORCING)),)
 $(error PE_SELINUX_ENFORCING must be true or false, not '$(PE_SELINUX_ENFORCING)')
 endif
