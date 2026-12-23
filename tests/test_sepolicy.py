@@ -186,7 +186,9 @@ class SepolicyTest(unittest.TestCase):
     def test_vibrator_hal_may_upload_haptic_effects(self):
         te = (ROOT / "sepolicy/vendor/hal_vibrator_default.te").read_text()
         self.assertIn("allow hal_vibrator_default input_device:chr_file ioctl;", te)
-        self.assertIn("allowxperm hal_vibrator_default input_device:chr_file ioctl { 0x4580 0x4581 };", te)
+        # As stock: no allowxperm list, which blocked finding the haptics device.
+        rules = [l for l in te.splitlines() if not l.lstrip().startswith("#")]
+        self.assertFalse([l for l in rules if l.startswith("allowxperm hal_vibrator_default")])
 
     def test_qti_daemon_may_watch_its_state_and_open_qrtr(self):
         te = (ROOT / "sepolicy/vendor/vendor_qti.te").read_text()
