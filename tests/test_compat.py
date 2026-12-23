@@ -73,6 +73,21 @@ class FixupsTest(unittest.TestCase):
                         for src in re.findall(r'"(compat/[^"]+)"', body):
                             self.assertTrue((ROOT / src).exists(), src)
 
+    def test_vibrator_hal_runs_threads_as_android_12(self):
+        """The stock vibrator HAL starts threads of objects no sp<> owns yet.
+
+        Android 17 Thread::run takes its reference with sp::fromExisting and
+        aborts on them; libutils_thread_shim, first in the DT_NEEDED of the HAL,
+        takes the first reference as Android 12 did.
+        """
+        entry = "vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service"
+        self.assertIn(("add_needed", ["libutils_thread_shim.so"], True), FIXUPS[entry])
+        shim = (ROOT / "compat/libutils_thread_shim.cpp").read_text()
+        # The same function, by its signature and by its mangled name.
+        self.assertIn("status_t Thread::run(const char* name, int32_t priority, size_t stack)", shim)
+        self.assertIn('dlsym(RTLD_NEXT, "_ZN7android6Thread3runEPKcim")', shim)
+        self.assertIn("constexpr int32_t kInitialStrongValue = 1 << 28;", shim)
+
     def test_mfp_daemon_gets_the_android_12_ahandler(self):
         """The stock daemon's handlers keep their own fields from offset 88.
 

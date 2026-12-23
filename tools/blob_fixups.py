@@ -187,8 +187,13 @@ class _Elf:
         return bytes(self.data[offset:self.data.index(b"\0", offset)]).decode()
 
 
-def add_needed(path, libraries):
+def add_needed(path, libraries, first=False):
     """Add DT_NEEDED entries to an ELF file, after its own ones.
+
+    With first=True they go before its own ones instead: the dynamic linker
+    binds an import to the first library of the breadth-first DT_NEEDED
+    order that defines it, so a shim placed first interposes a symbol of a
+    library the file needs, and reaches the original with dlsym(RTLD_NEXT).
 
     The stock blobs have no spare dynamic entry, so, as patchelf does, the
     file gets a new read-write PT_LOAD segment at its end holding the
@@ -226,8 +231,9 @@ def add_needed(path, libraries):
     seg_offset = _align(len(elf.data), alignment)
     dyn_rel = _align(len(strtab), 8)
 
-    last_needed = max((i for i, (t, _) in enumerate(entries) if t == DT_NEEDED), default=-1)
-    entries = entries[:last_needed + 1] + added + entries[last_needed + 1:]
+    positions = [i for i, (t, _) in enumerate(entries) if t == DT_NEEDED]
+    at = (positions[0] if positions else 0) if first else (positions[-1] + 1 if positions else 0)
+    entries = entries[:at] + added + entries[at:]
     entries = [(t, seg_vaddr if t == DT_STRTAB else len(strtab) if t == DT_STRSZ else v) for t, v in entries]
     dynamic = b"".join(struct.pack(elf.dyn_fmt, t, v) for t, v in entries)
     segment = bytes(strtab) + b"\0" * (dyn_rel - len(strtab)) + dynamic
@@ -411,6 +417,12 @@ FIXUPS = {
     # DPM: hardware::Parcel::setData(const uint8_t*, size_t) left libhidlbase
     # after Android 12; libhidlbase_shim (compat/) exports it.
     "vendor/lib64/vendor.libdpmframework.so": [("add_needed", ["libhidlbase_shim.so"])],
+    # Vibrator HAL of HyperOS: its IVibrator starts threads of objects no
+    # sp<> owns yet, which the Android 17 Thread::run aborts on;
+    # libutils_thread_shim (compat/), first in the DT_NEEDED, runs them as
+    # Android 12 did.
+    "vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service": [
+        ("add_needed", ["libutils_thread_shim.so"], True)],
     # Camera: libnativewindow is unversioned for the vendor on Android 17.
     **{f"vendor/lib64/{lib}": [("unversion_imports", "LIBNATIVEWINDOW")]
        for lib in ("libMiVideoFilter.so", "libTrueSight.so", "libalAILDC.so", "libalLDC.so", "libalhLDC.so")},

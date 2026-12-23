@@ -154,6 +154,34 @@ int main(void) {
         run = subprocess.run([str(exe)], capture_output=True, text=True, env=self.env)
         self.assertEqual((run.returncode, run.stdout.strip()), (0, "42"))
 
+    def test_add_needed_first_interposes_a_symbol(self):
+        # The stock vibrator HAL gets libutils_thread_shim first: its
+        # android::Thread::run must win over the one of libutils, which it
+        # then calls through dlsym(RTLD_NEXT).
+        self.cc("libreal.so", "int value(void) { return 1; }\n", "-shared", "-fPIC")
+        self.cc("libshim.so", """
+#define _GNU_SOURCE
+#include <dlfcn.h>
+int value(void) {
+    int (*next)(void) = (int (*)(void))dlsym(RTLD_NEXT, "value");
+    return next ? next() + 100 : -1;
+}
+""", "-shared", "-fPIC", "-ldl")
+        source = "#include <stdio.h>\nint value(void);\nint main(void) { printf(\"%d\\n\", value()); return 0; }\n"
+        last = self.cc("exe_last", source, "-pie", "-fPIE", "-L" + str(self.tmp), "-lreal")
+        first = self.cc("exe_first", source, "-pie", "-fPIE", "-L" + str(self.tmp), "-lreal")
+
+        add_needed(last, ["libshim.so"])
+        check_like_bionic(self, last)
+        run = subprocess.run([str(last)], capture_output=True, text=True, env=self.env)
+        self.assertEqual((run.returncode, run.stdout.strip()), (0, "1"), "after its own: not interposed")
+
+        self.assertEqual(add_needed(first, ["libshim.so"], True), ["libshim.so"])
+        names = check_like_bionic(self, first)
+        self.assertEqual(names[0], "libshim.so")
+        run = subprocess.run([str(first)], capture_output=True, text=True, env=self.env)
+        self.assertEqual((run.returncode, run.stdout.strip()), (0, "101"), run.stderr)
+
     def test_unversioned_imports_bind_to_the_default_version(self):
         (self.tmp / "ver.map").write_text("VER_1 { global: f; local: *; };\n")
         self.cc("libver.so", "int f(void) { return 7; }\n", "-shared", "-fPIC",
@@ -217,6 +245,17 @@ class StockBlobsTest(unittest.TestCase):
                         xmllint = shutil.which("xmllint")
                         if xmllint:
                             subprocess.run([xmllint, "--noout", str(copy)], check=True)
+
+    def test_vibrator_hal_finds_the_thread_shim_first(self):
+        entry = "vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service"
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / Path(entry).name
+            shutil.copyfile(STOCK / entry, copy)
+            rename_ndk_platform(copy)
+            apply(entry, copy)
+            names = [n for _, n in needed(copy.read_bytes())]
+            self.assertEqual(names[0], "libutils_thread_shim.so")
+            self.assertIn("libutils.so", names)
 
     def test_keymint_finds_the_rkp_library(self):
         with tempfile.TemporaryDirectory() as tmp:
