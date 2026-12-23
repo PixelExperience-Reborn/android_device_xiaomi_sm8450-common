@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -245,6 +246,31 @@ class StockBlobsTest(unittest.TestCase):
                         xmllint = shutil.which("xmllint")
                         if xmllint:
                             subprocess.run([xmllint, "--noout", str(copy)], check=True)
+
+    def test_volume_curves_keep_only_the_aosp_device_categories(self):
+        entry = "vendor/etc/audio_policy_engine_stream_volumes.xml"
+        aosp = {"DEVICE_CATEGORY_HEADSET", "DEVICE_CATEGORY_SPEAKER", "DEVICE_CATEGORY_EARPIECE",
+                "DEVICE_CATEGORY_EXT_MEDIA", "DEVICE_CATEGORY_HEARING_AID"}
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / Path(entry).name
+            shutil.copyfile(STOCK / entry, copy)
+            apply(entry, copy)
+            groups = ET.parse(copy).getroot().findall("volumeGroup")
+            self.assertEqual(len(groups), 12)
+            for group in groups:
+                with self.subTest(group=group.findtext("name")):
+                    cats = [v.get("deviceCategory") for v in group.findall("volume")]
+                    self.assertEqual(sorted(cats), sorted(aosp))
+
+    def test_display_config_has_no_field_android_17_dropped(self):
+        entry = "product/etc/displayconfig/display_id_4630946545580055170.xml"
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / Path(entry).name
+            shutil.copyfile(STOCK / entry, copy)
+            apply(entry, copy)
+            hbm = ET.parse(copy).getroot().find("highBrightnessMode")
+            self.assertIsNone(hbm.find("thermalStatusLimit"))
+            self.assertEqual(hbm.findtext("transitionPoint"), "0.499938")
 
     def test_vibrator_hal_finds_the_thread_shim_first(self):
         entry = "vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service"
