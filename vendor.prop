@@ -26,6 +26,11 @@ ro.soc.model=SM8475
 # and nothing applies it to the panel without the MIUI framework, so the
 # screen stays black after unlocking (0 still goes to panel0-backlight).
 ro.vendor.display.hwc_thermal_dimming=false
+# The stock composer (vendor.qti.hardware.display.composer-service) reads
+# this and pins its threads to CPUs 4-7, the A710 and X2 cores of SM8475;
+# the stock OS sets it in its product partition. Composition then never
+# waits behind work on the A510 cores.
+persist.vendor.display.miui.composer_boost=4-7
 vendor.display.comp_mask=0
 vendor.display.disable_3d_adaptive_tm=0
 vendor.display.disable_excl_rect=0

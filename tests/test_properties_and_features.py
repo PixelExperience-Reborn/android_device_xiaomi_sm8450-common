@@ -98,6 +98,20 @@ class PropertiesTest(unittest.TestCase):
         if stock:
             self.assertEqual(dpm, stock)
 
+    def test_composer_is_pinned_to_the_big_cores_like_stock(self):
+        # The stock composer, which this build ships, reads the property and
+        # calls sched_setaffinity; the stock OS sets 4-7 (A710 + X2).
+        self.assertEqual(self.vendor.get("persist.vendor.display.miui.composer_boost"), "4-7")
+        self.assertRegex((ROOT / "proprietary-files.txt").read_text(),
+                         r"(?m)^vendor/bin/hw/vendor\.qti\.hardware\.display\.composer-service\|")
+        if STOCK is None:
+            return
+        binary = STOCK / "vendor/bin/hw/vendor.qti.hardware.display.composer-service"
+        self.assertIn(b"persist.vendor.display.miui.composer_boost", binary.read_bytes())
+        self.assertIn(b"Set composer affinity", binary.read_bytes())
+        self.assertIn("persist.vendor.display.miui.composer_boost=4-7\n",
+                      (STOCK / "product/etc/build.prop").read_text())
+
     def test_vendor_and_odm_do_not_overlap(self):
         self.assertFalse(set(self.vendor) & set(self.odm))
 
