@@ -192,8 +192,8 @@ class BringupDiagnosticsTest(unittest.TestCase):
         self.assertIn("ifneq ($(TARGET_BUILD_VARIANT),user)\nPRODUCT_COPY_FILES += \\\n"
                       "    device/xiaomi/sm8450-common/rootdir/etc/init/debug/pe_bootlog.rc:"
                       "$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/pe_bootlog.rc \\\n"
-                      "    device/xiaomi/sm8450-common/rootdir/bin/pe_bootlog_data.sh:"
-                      "$(TARGET_COPY_OUT_SYSTEM_EXT)/bin/pe_bootlog_data.sh\nendif", common)
+                      "    device/xiaomi/sm8450-common/rootdir/bin/pe_bootlog_hang.sh:"
+                      "$(TARGET_COPY_OUT_SYSTEM_EXT)/bin/pe_bootlog_hang.sh\nendif", common)
 
     def test_boot_log_stays_small_on_metadata(self):
         rc = (ROOT / "rootdir/etc/init/debug/pe_bootlog.rc").read_text()
@@ -210,39 +210,37 @@ class BringupDiagnosticsTest(unittest.TestCase):
         # CPU for each log line and keeps the UFS busy for the whole uptime.
         rc = (ROOT / "rootdir/etc/init/debug/pe_bootlog.rc").read_text()
         self.assertIn("on property:sys.boot_completed=1\n    stop pe_bootlog\n"
-                      "    stop pe_bootlog_data\n", rc)
+                      "    stop pe_bootlog_hang\n", rc)
 
-    def test_boot_log_of_a_hang_survives_the_other_slot(self):
-        # A boot that hangs on the boot animation is left by switching back to the
-        # other slot (Virtual A/B: recovery will not flash over a slot whose update
-        # has not booted); the build there must not overwrite the log of the hang.
+    def test_snapshots_of_a_hang_survive_the_userdata_rollback(self):
+        # The first boot of a new slot runs with a userdata checkpoint (fstab
+        # checkpoint=fs): what a boot that never completes wrote to /data is rolled
+        # back. The snapshots go to /metadata, per slot, which the build of the
+        # other slot (the way out of a hang on Virtual A/B) does not touch.
         rc = (ROOT / "rootdir/etc/init/debug/pe_bootlog.rc").read_text()
-        self.assertIn("on post-fs-data\n    mkdir /data/misc/pe_bootlog 0770 root log\n"
-                      "    start pe_bootlog_data\n", rc)
-        block = re.search(r"(?ms)^service pe_bootlog_data (.*?)\n\n", rc).group(0)
-        self.assertIn("/system/bin/sh /system_ext/bin/pe_bootlog_data.sh", block)
+        self.assertNotIn("/data/", rc)
+        self.assertIn("on post-fs-data\n    start pe_bootlog_hang\n", rc)
+        block = re.search(r"(?ms)^service pe_bootlog_hang (.*?)\n\n", rc).group(0)
+        self.assertIn("/system/bin/sh /system_ext/bin/pe_bootlog_hang.sh", block)
         for line in ("    seclabel u:r:su:s0\n", "    disabled\n", "    oneshot\n"):
             self.assertIn(line, block)
-        script = (ROOT / "rootdir/bin/pe_bootlog_data.sh").read_text()
-        self.assertIn("dir=/data/misc/pe_bootlog/boot$(getprop ro.boot.slot_suffix)", script)
-        self.assertIn('mv "$dir" "$dir.prev"', script)
-        logcat = re.search(r"(?m)^exec /system/bin/logcat (.*)$", script).group(1).split()
-        self.assertEqual(logcat[:2], ["-b", "all"])
-        size_kib, files = int(logcat[logcat.index("-r") + 1]), int(logcat[logcat.index("-n") + 1])
-        # Bounded: 64 MiB for this boot and as much for the one before it.
-        self.assertLessEqual(size_kib * (files + 1), 64 * 1024)
+        script = (ROOT / "rootdir/bin/pe_bootlog_hang.sh").read_text()
+        code = "\n".join(l for l in script.splitlines() if not l.lstrip().startswith("#"))
+        self.assertIn("meta=/metadata/pe_bootlog/hang$(getprop ro.boot.slot_suffix)", code)
+        self.assertNotIn("/data", code)
+        # At least 4 MiB of /metadata stay free for the vold keys and the OTA state.
+        self.assertIn("-ge 4096 ]", code)
 
     def test_a_hung_boot_records_what_system_server_waits_for(self):
-        script = (ROOT / "rootdir/bin/pe_bootlog_data.sh").read_text()
+        script = (ROOT / "rootdir/bin/pe_bootlog_hang.sh").read_text()
         # Only while the boot has not completed, then stopped with the service.
-        self.assertIn('[ "$(getprop sys.boot_completed)" = 1 ] && exit 0', script)
+        self.assertIn('[ "$(getprop sys.boot_completed)" = 1 ] && break', script)
         self.assertIn('debuggerd -j "$pid"', script)
         self.assertIn('service list > "$out/services.txt"', script)
         # Only init service states and boot timings of the properties: the rest
         # can hold identifiers of the device or of its owner.
         self.assertIn("getprop | grep -E '^\\[(init\\.svc\\.", script)
-        self.assertLess(script.index(") &\n"), script.index("exec /system/bin/logcat"))
-
+        self.assertNotIn("getprop >", script.replace("getprop ro.build.fingerprint >", ""))
 
 class BootJarsTest(unittest.TestCase):
     def test_boot_jars_are_not_in_this_namespace(self):
