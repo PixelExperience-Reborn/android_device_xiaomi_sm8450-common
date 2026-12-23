@@ -56,6 +56,7 @@
 #endif
 
 #include "battery_units.h"
+#include "charge_time.h"
 #include "charger_hold.h"
 
 #define ARRAY_SIZE(x)     (sizeof(x) / sizeof((x)[0]))
@@ -111,7 +112,9 @@ namespace aidl::android::hardware::health {
  * The same driver reports the charge counter in mAh and the battery current
  * with the sign reversed from Android's (battery_units.h). Both are put right
  * in every report and in the single property reads of BatteryManager, which
- * Health answers from sysfs without a report.
+ * Health answers from sysfs without a report. Its time to full is in minutes,
+ * read by Android as seconds: the unit is told from the charge left and the
+ * current, and the time reported in seconds (charge_time.h).
  */
 class QtiHealth : public Health {
   public:
@@ -152,6 +155,7 @@ class QtiHealth : public Health {
     std::mutex units_lock_;
     pe::health::ChargeCounter charge_counter_;
     pe::health::CurrentSign current_sign_;
+    pe::health::TimeToFull time_to_full_;
 };
 } // namespace aidl::android::hardware::health
 
@@ -211,6 +215,11 @@ void aidl::android::hardware::health::QtiHealth::NormalizeBatteryUnits(HealthInf
             health_info->batteryStatus == BatteryStatus::CHARGING);
     health_info->batteryCurrentAverageMicroamps =
             current_sign_.Apply(health_info->batteryCurrentAverageMicroamps);
+    // With the charge counter in uAh and the current with Android's sign.
+    health_info->batteryChargeTimeToFullNowSeconds = time_to_full_.Seconds(
+            health_info->batteryChargeTimeToFullNowSeconds,
+            health_info->batteryStatus == BatteryStatus::CHARGING, health_info->batteryLevel,
+            health_info->batteryCurrentMicroamps, health_info->batteryChargeCounterUah, full_uah);
 }
 
 ndk::ScopedAStatus aidl::android::hardware::health::QtiHealth::getChargeCounterUah(int32_t* out)
