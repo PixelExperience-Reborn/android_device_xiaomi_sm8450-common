@@ -23,6 +23,18 @@ cc_library_shared {
     shared_libs: ["libhidlbase"],
 }
 
+// Android 12 android::Thread::run, interposed first in the DT_NEEDED of the
+// stock vibrator HAL (FIXUPS: add_needed first).
+cc_library_shared {
+    name: "libutils_thread_shim",
+    vendor: true,
+    srcs: ["compat/libutils_thread_shim.cpp"],
+    shared_libs: [
+        "liblog",
+        "libutils",
+    ],
+}
+
 // Exports nothing: built with the blobs whose GraphicBuffer allocations
 // blob_fixups.py enlarges, it checks that size against the Android 17 libui.
 cc_library_shared {
