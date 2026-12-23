@@ -14,24 +14,21 @@
 #                                        completes, rotated: at most 4 files
 #                                        of 512 KiB (/metadata is 16 MiB)
 #
-# The same log goes in full to /data once it is mounted, for a boot that hangs
-# after that (on the boot animation): 2 MiB on /metadata hold only seconds of
-# a busy boot, and the next boot overwrites them. Each slot has its own
-# directory, which the build of the other slot does not touch, so after a
-# switch back to the slot that boots, the log of the hang can be read there
-# with root (Virtual A/B: recovery cannot flash over a slot whose update has
-# not booted, so switching the slot back is the way out of a hang):
+# What a boot that hangs on the boot animation waits for goes to /metadata
+# too, per slot (rootdir/bin/pe_bootlog_hang.sh): 2 MiB of logcat hold only
+# seconds of a busy boot, and the next boot overwrites them. Not to /data:
+# the first boot of a new slot runs with a userdata checkpoint, and what a
+# boot that never completes wrote there is rolled back. After a switch back
+# to the slot that boots (Virtual A/B: recovery cannot flash over a slot
+# whose update has not booted), it can be read there with root:
 #
-#   /data/misc/pe_bootlog/boot_<slot>/logcat.txt*        this boot, at most
-#                                                        8 files of 8 MiB
-#   /data/misc/pe_bootlog/boot_<slot>.prev/logcat.txt*   the boot before it
-#                                                        on the same slot
+#   /metadata/pe_bootlog/hang_<slot>/hang-<t>s.tgz   snapshots 2, 4 and
+#                                                    7 minutes in
 #
-# logd starts on init, so logcat can read from post-fs on, and from
-# post-fs-data it also has the boot so far in its buffers. Once the boot has
-# completed the log stays in logd and in bugreports: both readers stop, so the
-# CPU and the UFS can idle and the battery is not drained by a reader that
-# wakes up for every log line.
+# logd starts on init, so logcat can read from post-fs on. Once the boot has
+# completed the log stays in logd and in bugreports: logcat and the snapshots
+# stop, so the CPU and the UFS can idle and the battery is not drained by a
+# reader that wakes up for every log line.
 
 on post-fs
     mkdir /metadata/pe_bootlog 0770 root log
@@ -47,11 +44,9 @@ service pe_bootlog /system/bin/logcat -b all -v threadtime -f /metadata/pe_bootl
     oneshot
 
 on post-fs-data
-    mkdir /data/misc/pe_bootlog 0770 root log
-    start pe_bootlog_data
+    start pe_bootlog_hang
 
-# rootdir/bin/pe_bootlog_data.sh keeps the previous log of the slot and execs logcat.
-service pe_bootlog_data /system/bin/sh /system_ext/bin/pe_bootlog_data.sh
+service pe_bootlog_hang /system/bin/sh /system_ext/bin/pe_bootlog_hang.sh
     user root
     group log
     seclabel u:r:su:s0
@@ -60,4 +55,4 @@ service pe_bootlog_data /system/bin/sh /system_ext/bin/pe_bootlog_data.sh
 
 on property:sys.boot_completed=1
     stop pe_bootlog
-    stop pe_bootlog_data
+    stop pe_bootlog_hang
