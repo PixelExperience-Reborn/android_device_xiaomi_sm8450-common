@@ -447,6 +447,11 @@ FIXUPS = {
         (0x2f5ee, "5f636c6f6e6500", "00000000000000"),
         (0xbbea8, "63fbfff063bc2a91", "a3fbfff063cc3891"),
     ])],
+    # Display device config of the panel (mondrian): highBrightnessMode lost
+    # thermalStatusLimit in the Android 17 schema (display-device-config.xsd);
+    # the parser would skip it, it is dropped so the file matches the schema.
+    "product/etc/displayconfig/display_id_4630946545580055170.xml": [
+        ("regex_replace", r"^[ \t]*<thermalStatusLimit>\w+</thermalStatusLimit>[ \t]*\r?\n", "")],
     # Snapdragon color (STC) libraries of the composer: the QDCM stage alone.
     # It loads the panel calibration (qdcm_calib_data_<panel>.json) through
     # libqdcm-json-mode-parser and gives the color modes and render intents
@@ -459,6 +464,16 @@ FIXUPS = {
          r"[ \t]*<ProcessingOrder>2</ProcessingOrder>\n[ \t]*</Library>\n", "")],
     "vendor/etc/media_codecs_cape.xml": [
         ("regex_replace", r'^[ \t]*<Include href="media_codecs_google_(audio|c2|telephony)\.xml" ?/>\r?\n', "")],
+    # Volume curves of HyperOS for the AOSP 17 default engine (mondrian's
+    # audio_policy_engine_configuration.xml). The engine knows five device
+    # categories (Volume.h: headset, speaker, earpiece, external media, hearing
+    # aid); the USB, A2DP and *_CE curves are read only by the MIUI audio
+    # policy and would each be skipped with an error, so they are dropped.
+    # USB and Bluetooth headsets use the headset curves on Android 17.
+    "vendor/etc/audio_policy_engine_stream_volumes.xml": [
+        ("regex_replace",
+         r'^[ \t]*<volume deviceCategory="DEVICE_CATEGORY_(?:USB|A2DP|HEADSET_CE|USB_CE|A2DP_CE)"'
+         r'(?:\s+ref="\w+"\s*/>|\s*>[\s\S]*?</volume>)[ \t]*\r?\n', "")],
     # tinyxml2: the Android 12 build (libtxml2v31, Android.bp) instead of the
     # Android 17 one, whose XMLDocument is bigger than the blobs reserve.
     **{entry: [("replace_needed", "libtinyxml2.so", "libtxml2v31.so")]
