@@ -39,6 +39,8 @@ VERIFIED_A17 = {
         config_supportDoubleTapSleep config_supportDoubleTapWake
         config_switch_phone_on_voice_reg_state_change config_telephony5gNonStandalone config_telephony5gStandalone
         config_unplugTurnsOnScreen config_voice_data_sms_auto_fallback config_wifiDisplaySupportsProtectedBuffers
+        config_defaultAlarmVibrationIntensity config_defaultNotificationVibrationIntensity
+        config_defaultRingVibrationIntensity
         rounded_corner_radius rounded_corner_radius_bottom rounded_corner_radius_top skip_restoring_network_selection
         status_bar_height_default status_bar_height_landscape status_bar_height_portrait
     """.split()) | {
@@ -48,6 +50,8 @@ VERIFIED_A17 = {
         "config_maxRefreshRateInDoze",
         # PixelExperience-Reborn frameworks/base (DisplayContent: the density follows a forced size)
         "config_densityFollowsForcedSize",
+        # PixelExperience-Reborn frameworks/base (vibrator: primitives played with predefined effects)
+        "config_vibratorPrimitiveEmulation",
     },
     "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding",
                              "quick_settings_tiles_stock", "quick_settings_tiles_default",
@@ -59,7 +63,7 @@ VERIFIED_A17 = {
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
     "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display",
-                             "config_color_mode_options_values",
+                             "config_color_mode_options_values", "config_vibration_supported_intensity_levels",
                              # PixelExperience-Reborn packages/apps/Settings (pe_touch_polling_config.xml)
                              "config_pe_supportsHighTouchPollingRate"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
