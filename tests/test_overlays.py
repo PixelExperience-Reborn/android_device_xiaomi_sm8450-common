@@ -56,6 +56,9 @@ VERIFIED_A17 = {
         "config_faceMiuiEngine",
         # core/res strings.xml: the texts of the vendor codes of the face HAL
         "face_acquired_vendor", "face_error_vendor",
+        # PixelExperience-Reborn frameworks/base (PermissionManager: no camera privacy
+        # indicator for the face engine)
+        "config_faceUnlockCameraPackage",
     },
     "com.android.systemui": {"doze_display_state_supported", "rounded_corner_content_padding",
                              "quick_settings_tiles_stock", "quick_settings_tiles_default",
@@ -65,7 +68,9 @@ VERIFIED_A17 = {
                              # PixelExperience-Reborn frameworks/base (pe_keyguard_indication.xml)
                              "keyguard_indication_area_text_size",
                              # config.xml, and PixelExperience-Reborn frameworks/base (CameraIntents)
-                             "config_cameraGesturePackage", "config_cameraGestureActivity"},
+                             "config_cameraGesturePackage", "config_cameraGestureActivity",
+                             # PixelExperience-Reborn frameworks/base (pe_keyguard_top_lock.xml)
+                             "config_keyguardLockIconOnTop"},
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
     "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display",
@@ -75,7 +80,10 @@ VERIFIED_A17 = {
                              # face enrollment (config.xml) and PixelExperience-Reborn
                              # packages/apps/Settings (pe_face_unlock_config.xml)
                              "config_face_intro_show_less_secure", "config_face_intro_show_require_eyes",
-                             "config_face_attention_supported", "config_face_enroll_sensor_draws_preview"},
+                             "config_face_attention_supported", "config_face_enroll_sensor_draws_preview",
+                             # face education screen (config.xml) and its expressive animation
+                             # (PixelExperience-Reborn packages/apps/Settings, pe_face_unlock_config.xml)
+                             "config_face_education_use_lottie", "config_face_education_expressive_animation"},
     "com.android.providers.settings": {"def_device_name_simple", "def_screen_brightness_automatic_mode"},
     # PixelExperience-Reborn packages/apps/ScreenResolution (res/values/config.xml)
     "org.pixelexperience.screenresolution": {"config_partialUpdateAvailable", "config_publishMiuiResolution"},
