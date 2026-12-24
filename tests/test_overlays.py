@@ -63,7 +63,9 @@ VERIFIED_A17 = {
                              "config_udfpsSensorRing", "keyguard_indication_margin_bottom",
                              "keyguard_indication_text_min_height",
                              # PixelExperience-Reborn frameworks/base (pe_keyguard_indication.xml)
-                             "keyguard_indication_area_text_size"},
+                             "keyguard_indication_area_text_size",
+                             # config.xml, and PixelExperience-Reborn frameworks/base (CameraIntents)
+                             "config_cameraGesturePackage", "config_cameraGestureActivity"},
     "com.android.phone": {"config_ims_mmtel_package", "config_ims_rcs_package"},
     "com.android.carrierconfig": set(),
     "com.android.settings": {"config_network_scan_helper_max_search_time_sec", "config_show_smooth_display",
