@@ -8,6 +8,10 @@
         <!-- LTE+ data icon while the modem aggregates carriers (TelephonyDisplayInfo
              LTE_CA), as on HyperOS: Android hides it by default. -->
         <boolean name="hide_lte_plus_data_icon_bool" value="false" />
+        <!-- Data icon of LTE "4G" and of LTE carrier aggregation "4G+", as on HyperOS, so that it
+             does not repeat the "LTE" of the VoLTE icon next to it (SystemUI MobileMappings).
+             2G, 3G, H, H+ and 5G keep their own icons. -->
+        <boolean name="show_4g_for_lte_data_icon_bool" value="true" />
         <boolean name="apn_expand_bool" value="true" />
         <boolean name="world_phone_bool" value="false" />
         <boolean name="allow_adding_apns_bool" value="true" />

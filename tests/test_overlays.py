@@ -212,6 +212,17 @@ class OverlayTest(unittest.TestCase):
             if e.get("name") == "hide_lte_plus_data_icon_bool":
                 self.assertEqual(e.get("value"), "false")
 
+    def test_lte_data_icon_reads_4g(self):
+        """The default block shows LTE as "4G" and LTE carrier aggregation as "4G+"
+        (MobileMappings.mapIconSets: show_4g_for_lte_data_icon_bool with LTE+ shown), so
+        the RAT icon does not repeat the "LTE" of the VoLTE icon. 3G stays 3G."""
+        root = ET.parse(ROOT / "overlay/CarrierConfigResSm8450/res/xml/vendor.xml").getroot()
+        default = [c for c in root.findall("carrier_config") if c.get("mcc") is None][0]
+        bools = {e.get("name"): e.get("value") for e in default.findall("boolean")}
+        self.assertEqual(bools.get("show_4g_for_lte_data_icon_bool"), "true")
+        self.assertNotEqual(bools.get("show_4g_for_3g_data_icon_bool"), "true")
+        self.assertNotEqual(bools.get("show_4glte_for_lte_data_icon_bool"), "true")
+
     def test_mcc_overrides_are_complete(self):
         directory = ROOT / "overlay/FrameworksResSm8450/res"
         for d in directory.glob("values-mcc*"):
