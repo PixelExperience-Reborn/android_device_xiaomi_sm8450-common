@@ -1,3 +1,6 @@
+# Audio
+audio.offload.min.duration.secs=30
+
 # Bluetooth
 bluetooth.profile.a2dp.source.enabled=true
 bluetooth.profile.avrcp.controller.enabled=false
@@ -22,3 +25,6 @@ bluetooth.profile.pbap.server.enabled=true
 bluetooth.profile.pbap.sim.enabled=true
 bluetooth.profile.sap.server.enabled=false
 bluetooth.profile.vcp.controller.enabled=false
+
+# Media
+media.stagefright.thumbnail.prefer_hw_codecs=true

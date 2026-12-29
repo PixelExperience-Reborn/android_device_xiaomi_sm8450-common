@@ -8,7 +8,7 @@ The reasons for the values are here.
 | --- | --- | --- |
 | `vendor.prop` | vendor | stock OS3.0.8.0.VMNCNXM `vendor/build.prop` |
 | `odm.prop` | odm | stock `odm/etc/build.prop` |
-| `product.prop` | product | stock `product/etc/build.prop` and `system_ext/etc/build.prop` |
+| `product.prop` | product | stock `product/etc/build.prop`, `system_ext/etc/build.prop` and system `build.prop` |
 
 Devices append their own `vendor.prop` and `product.prop`. Keys are sorted in
 each section and appear in one file only.
@@ -75,3 +75,15 @@ Bluetooth stack (com.android.bt) starts a profile only when its
 (`BluetoothProperties.isProfile*Enabled().orElse(false)`, only GATT defaults to
 on): without them A2DP, HFP and AVRCP are off and headphones neither play media
 nor take calls. LE Audio is off, as on stock.
+
+- `audio.offload.min.duration.secs=30`: AudioPolicyManager offloads a track
+  (decoding and playback on the audio DSP, the CPU asleep between buffers) only
+  when it is at least this long; without the property the limit is
+  `OFFLOAD_DEFAULT_MIN_DURATION_SECS`, 60 seconds. The stock product
+  `build.prop` sets 30.
+- `media.stagefright.thumbnail.prefer_hw_codecs=true`: the frames and images
+  that StagefrightMetadataRetriever extracts (video thumbnails, HEIC photos of
+  the camera in galleries and file pickers) are decoded with the hardware
+  decoders first; without it the software ones come first
+  (`MediaCodecList::kPreferSoftwareCodecs`), which are slower and keep the CPU
+  busy, above all on 4K HEVC. As the stock system `build.prop`.

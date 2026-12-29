@@ -157,7 +157,8 @@ class BluetoothProfilesTest(unittest.TestCase):
     so product.prop carries the profiles of the stock product and system_ext."""
 
     def setUp(self):
-        self.product = read_props("product.prop")
+        self.product = {key: value for key, value in read_props("product.prop").items()
+                        if key.startswith("bluetooth.profile.")}
         self.vendor = read_props("vendor.prop")
 
     def test_audio_profiles_are_on(self):
@@ -169,10 +170,11 @@ class BluetoothProfilesTest(unittest.TestCase):
                         "csip.set_coordinator", "vcp.controller", "hap.client"):
             self.assertEqual(self.product.get(f"bluetooth.profile.{profile}.enabled"), "false", profile)
 
-    def test_only_bluetooth_profiles_once(self):
-        for key in self.product:
+    def test_only_bluetooth_profiles_and_media_once(self):
+        product = read_props("product.prop")
+        for key in set(product) - set(MediaPropsTest.KEYS):
             self.assertRegex(key, r"^bluetooth\.profile\.[a-z0-9_.]+\.enabled$")
-        self.assertFalse(set(self.product) & (set(self.vendor) | set(read_props("odm.prop"))))
+        self.assertFalse(set(product) & (set(self.vendor) | set(read_props("odm.prop"))))
 
     def test_board_config_wires_product_prop(self):
         board = (ROOT / "BoardConfigCommon.mk").read_text()
@@ -189,6 +191,43 @@ class BluetoothProfilesTest(unittest.TestCase):
                     stock[key] = value
         stock.pop("bluetooth.profile.asha.central.enabled")
         self.assertEqual(self.product, stock)
+
+
+class MediaPropsTest(unittest.TestCase):
+    """Media and audio values of the stock system and product build.prop that the
+    Android 17 frameworks/av reads (AudioPolicyManager::isOffloadSupported,
+    StagefrightMetadataRetriever), in product.prop, which init loads."""
+
+    KEYS = {
+        "audio.offload.min.duration.secs": "30",
+        "media.stagefright.thumbnail.prefer_hw_codecs": "true",
+    }
+
+    def test_values(self):
+        product = read_props("product.prop")
+        for key, value in self.KEYS.items():
+            self.assertEqual(product.get(key), value, key)
+
+    def test_documented(self):
+        doc = (ROOT / "docs/PROPERTIES.md").read_text()
+        for key in self.KEYS:
+            self.assertIn(f"`{key}=", doc)
+
+    def test_values_are_the_stock_ones(self):
+        if STOCK is None:
+            self.skipTest("needs the extracted stock partitions (MONDRIAN_STOCK_FS)")
+        stock = {}
+        for name in ("product/etc/build.prop", "system/build.prop", "system/system/build.prop"):
+            path = STOCK / name
+            if not path.is_file():
+                continue
+            for line in path.read_text(errors="replace").splitlines():
+                key, sep, value = line.strip().partition("=")
+                if sep and key in self.KEYS:
+                    stock[key] = value
+        for key, value in stock.items():
+            self.assertEqual(self.KEYS[key], value, key)
+        self.assertIn("audio.offload.min.duration.secs", stock)
 
 
 if __name__ == "__main__":
