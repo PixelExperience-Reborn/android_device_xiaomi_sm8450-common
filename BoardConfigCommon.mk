@@ -183,6 +183,23 @@ DEVICE_MANIFEST_FILE += $(COMMON_PATH)/vintf/manifest.xml
 DEVICE_MATRIX_FILE := $(COMMON_PATH)/vintf/compatibility_matrix.xml
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(COMMON_PATH)/vintf/framework_compatibility_matrix.xml
 
+# Power HAL (vendor/qcom/opensource/power): the scene of mi_thermald. On
+# stock the system app PowerKeeper writes it to thermal_message/sconfig of the
+# mi_thermal_interface module; mi_thermald picks the configuration from
+# thermal-map.conf on every write. Without it, mi_thermald stays on scene 0,
+# thermal-normal.conf, which caps the GPU at its sixth level (645 of 900 MHz)
+# from 15 C of skin temperature and the big and prime cores at 2.57 and
+# 2.25 GHz from 25 C, and slows scrolling and animations. The power HAL writes
+# 30, thermal-per-normal.conf (the performance mode of stock), while the
+# screen is on: the GPU at 862 MHz from 25 C and no CPU caps below 39 C. It
+# writes 0, thermal-normal.conf, while the screen is off or dozing and while
+# battery saver is on. From 39 C the two scenes set the same CPU limits, and
+# their shutdown steps and charging, modem, backlight and hotplug limits are
+# the same.
+$(call soong_config_set,qti_power,thermal_scene_node,/sys/class/thermal/thermal_message/sconfig)
+$(call soong_config_set,qti_power,thermal_scene_interactive,30)
+$(call soong_config_set,qti_power,thermal_scene_idle,0)
+
 # SELinux. The Qualcomm part of the stock OS3.0.8.0 policy is the Qualcomm
 # sm8450 policy (656 of its 664 Qualcomm types): device/qcom/sepolicy_vndr/sm8450
 # (vendor: common, ssg and taro directories, test directories on userdebug and

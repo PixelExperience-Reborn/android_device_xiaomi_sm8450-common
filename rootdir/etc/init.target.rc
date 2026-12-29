@@ -155,6 +155,7 @@ on early-boot
 on boot
     # Nodes of mi_thermal_interface as on stock: the scene of mi_thermald and
     # the temperatures system gives it, and the flash state of the camera.
+    # The power HAL (user system) writes the scene (BoardConfigCommon.mk).
     # thermal_message/boost keeps its kernel mode: the perf HAL that writes it
     # runs as root (stock makes it world-writable).
     chown system system /sys/class/thermal/thermal_message/sconfig
@@ -183,18 +184,6 @@ on boot
     chmod 774 /sys/class/qcom-battery/input_suspend
 
     mkdir /mnt/vendor/persist/camera 0755 system cameraserver
-
-# Scene of mi_thermald once the system is up: 30 is thermal-per-normal.conf,
-# the performance mode of stock. On stock the system (PowerKeeper) writes
-# the scene; this build has no such service, so mi_thermald stayed on
-# thermal-normal.conf. That scene caps the GPU at its sixth level (645 of
-# 900 MHz) from 15 C of skin temperature and the big and prime cores at
-# 2.57 and 2.25 GHz from 25 C, which slowed scrolling and animations. The
-# performance scene lifts those two caps up to 39 C (the GPU keeps 862 MHz
-# from 25 C); its limits from 39 C, the shutdown steps and the charging,
-# modem, backlight and hotplug limits are the same as in the normal scene.
-on property:sys.boot_completed=1
-    write /sys/class/thermal/thermal_message/sconfig 30
 
 # Off-mode charging: modem/ADSP firmware and the ADSP for the battery status.
 on init && property:ro.boot.mode=charger

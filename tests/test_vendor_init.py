@@ -107,16 +107,22 @@ class VendorInitTest(unittest.TestCase):
         # The perf HAL writes thermal_message/boost as root: no world-writable node.
         self.assertNotRegex(rc, r"chmod\s+0666\s+/sys/class/thermal/")
 
-    def test_thermal_scene_is_the_stock_performance_mode(self):
-        # Without the system service of stock that picks the scene, the
-        # scene is set once the system is up: 30 is thermal-per-normal.conf
-        # in the stock thermal-map.conf, and that configuration is shipped.
+    def test_thermal_scene_is_left_to_the_power_hal(self):
+        # The power HAL writes the scene from the screen and battery saver:
+        # 30 (thermal-per-normal.conf) with the screen on, 0 otherwise. init
+        # does not write it, or the two would race.
         rc = self.text["init.target.rc"]
-        block = rc.split("on property:sys.boot_completed=1", 1)
-        self.assertEqual(len(block), 2)
-        first_command = block[1].strip().splitlines()[0]
-        self.assertEqual(first_command, "write /sys/class/thermal/thermal_message/sconfig 30")
-        self.assertIn("vendor/etc/thermal-per-normal.conf", self.listed)
+        self.assertNotRegex(rc, r"(?m)^\s*write /sys/class/thermal/thermal_message/sconfig")
+        board = (ROOT / "BoardConfigCommon.mk").read_text()
+        for line in ("thermal_scene_node,/sys/class/thermal/thermal_message/sconfig",
+                     "thermal_scene_interactive,30", "thermal_scene_idle,0"):
+            self.assertIn(f"$(call soong_config_set,qti_power,{line})", board)
+        for conf in ("thermal-per-normal.conf", "thermal-normal.conf", "thermal-map.conf"):
+            self.assertIn(f"vendor/etc/{conf}", self.listed)
+        # system:system owns the node (kernel mode 0664); the HAL runs as system.
+        self.assertIn("chown system system /sys/class/thermal/thermal_message/sconfig", rc)
+        te = (ROOT / "sepolicy/vendor/hal_power_default.te").read_text()
+        self.assertIn("allow hal_power_default sysfs_thermal:file w_file_perms;", te)
 
     def test_health_hal_reports_the_usb_charger(self):
         # The stock charger driver reports its usb power supply as "Unknown"

@@ -1,0 +1,4 @@
+# The power HAL writes the scene of mi_thermald (thermal_message/sconfig,
+# sysfs_thermal) from the screen and battery saver (thermal_scene_node of
+# BoardConfigCommon.mk); on stock the system app PowerKeeper writes it.
+allow hal_power_default sysfs_thermal:file w_file_perms;
