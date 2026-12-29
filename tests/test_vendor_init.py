@@ -107,6 +107,17 @@ class VendorInitTest(unittest.TestCase):
         # The perf HAL writes thermal_message/boost as root: no world-writable node.
         self.assertNotRegex(rc, r"chmod\s+0666\s+/sys/class/thermal/")
 
+    def test_thermal_scene_is_the_stock_performance_mode(self):
+        # Without the system service of stock that picks the scene, the
+        # scene is set once the system is up: 30 is thermal-per-normal.conf
+        # in the stock thermal-map.conf, and that configuration is shipped.
+        rc = self.text["init.target.rc"]
+        block = rc.split("on property:sys.boot_completed=1", 1)
+        self.assertEqual(len(block), 2)
+        first_command = block[1].strip().splitlines()[0]
+        self.assertEqual(first_command, "write /sys/class/thermal/thermal_message/sconfig 30")
+        self.assertIn("vendor/etc/thermal-per-normal.conf", self.listed)
+
     def test_health_hal_reports_the_usb_charger(self):
         # The stock charger driver reports its usb power supply as "Unknown"
         # until it knows the adapter type, and BatteryMonitor leaves such a
