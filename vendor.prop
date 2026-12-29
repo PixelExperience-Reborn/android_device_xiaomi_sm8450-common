@@ -1,68 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
-#
-# PixelExperience-Reborn Android 17: vendor properties of the SM8450/SM8475 platform.
-#
-# From the stock OS3.0.8.0.VMNCNXM vendor/build.prop, keeping only what the
-# components this build ships (stock Qualcomm/Xiaomi vendor files listed in
-# proprietary-files.txt) and AOSP read. Left out: values the build system
-# generates (build, product, board, bionic, VNDK), MIUI features and their
-# services (display feature, MiSound, Dolby, karaoke, haptic effects,
-# charging policy, roaming default), video VPP/FRC, FM radio, the MIUI GPU
-# driver package. ro.vendor.miui.build.region stays: the Xiaomi QCRIL
-# extension of the stock radio stack reads it, and the modem is the China one.
-#
-# vendor_init loads this file, so a key is set only if vendor_init may set its
-# label. Left out, as they were not set on stock either: the keys outside the
-# vendor namespace (audio.sys.*, persist.audio.*, ro.qc.sdk.audio.*,
-# ro.mediaserver.64b.enable: default_prop and audio_prop, which no vendor file
-# reads), ro.vendor.media_performance_class (set only by the Qualcomm init
-# shell), and persist.vendor.bt.a2dp_offload_cap of the old btconfigstore 1.0
-# (the 2.0 one shipped reads persist.vendor.qcom.bluetooth.a2dp_offload_cap).
-
-# Graphics: Adreno driver, GLES 3.2, SoC identity
-graphics.gpu.profiler.support=true
-ro.hardware.egl=adreno
-ro.hardware.vulkan=adreno
-ro.opengles.version=196610
-ro.soc.manufacturer=QTI
-ro.soc.model=SM8475
-
-# Display: Qualcomm composer (SDM)
-# false: with true, HWPeripheralDRM::SetPanelBrightness sends every level
-# above 0 to HWBacklightThermal, which writes only
-# /sys/class/mi_display/disp-DSI-0/brightness_clone; msm_drm stores that value
-# and nothing applies it to the panel without the MIUI framework, so the
-# screen stays black after unlocking (0 still goes to panel0-backlight).
-ro.vendor.display.hwc_thermal_dimming=false
-# The stock composer (vendor.qti.hardware.display.composer-service) reads
-# this and pins its threads to CPUs 4-7, the A710 and X2 cores of SM8475;
-# the stock OS sets it in its product partition. Composition then never
-# waits behind work on the A510 cores.
-persist.vendor.display.miui.composer_boost=4-7
-vendor.display.comp_mask=0
-vendor.display.disable_3d_adaptive_tm=0
-vendor.display.disable_excl_rect=0
-vendor.display.disable_excl_rect_partial_fb=1
-vendor.display.disable_hw_recovery_dump=1
-vendor.display.disable_offline_rotator=1
-vendor.display.disable_scaler=0
-vendor.display.disable_sdr_dimming=1
-vendor.display.disable_sdr_histogram=1
-vendor.display.disable_stc_dimming=1
-vendor.display.enable_async_powermode=0
-vendor.display.enable_async_vds_creation=1
-vendor.display.enable_display_extensions=1
-vendor.display.enable_dpps_dynamic_fps=1
-vendor.display.enable_early_wakeup=1
-vendor.display.enable_fb_scaling=1
-vendor.display.enable_hdr10_gpu_target=1
-vendor.display.enable_optimize_refresh=0
-vendor.display.enable_rc_support=1
-vendor.display.use_layer_ext=0
-vendor.display.use_smooth_motion=0
-vendor.display.vds_allow_hwc=1
-
-# Audio: AudioReach HAL, PAL/AGM, offload, sound trigger
+# Audio
 aaudio.hw_burst_min_usec=2000
 aaudio.mmap_exclusive_policy=2
 aaudio.mmap_policy=2
@@ -185,7 +121,72 @@ vendor.audio_hal.period_multiplier=3
 vendor.audio_hal.period_size=192
 vendor.voice.path.for.pcm.voip=true
 
-# Media: Codec2
+# Bluetooth
+bluetooth.profile.asha.central.enabled=true
+persist.bluetooth.a2dp_offload.cap=sbc-aac-aptx-aptxhd-ldac-lhdc
+persist.bluetooth.a2dp_offload.disabled=false
+persist.vendor.bt.aac_frm_ctl.enabled=true
+persist.vendor.bt.aac_vbr_frm_ctl.enabled=true
+persist.vendor.qcom.bluetooth.a2dp_mcast_test.enabled=false
+persist.vendor.qcom.bluetooth.a2dp_offload_cap=sbc-aptx-aptxtws-aptxhd-aac-ldac-aptxadaptiver2
+persist.vendor.qcom.bluetooth.aac_frm_ctl.enabled=true
+persist.vendor.qcom.bluetooth.aac_vbr_ctl.enabled=true
+persist.vendor.qcom.bluetooth.aptxadaptiver2_1_support=true
+persist.vendor.qcom.bluetooth.scram.enabled=false
+persist.vendor.qcom.bluetooth.twsp_state.enabled=false
+ro.bluetooth.a2dp_offload.supported=true
+ro.vendor.bluetooth.csip_qti=true
+
+# Camera
+camera.disable_zsl_mode=true
+persist.vendor.vcb.ability=true
+persist.vendor.vcb.enable=false
+ro.camera.enableCamera1MaxZsl=1
+
+# Data
+persist.vendor.cne.feature=1
+persist.vendor.dpm.vndr.feature=1
+persist.vendor.dpm.vndr.halservice.enable=1
+persist.vendor.dpm.vndr.idletimer.mode=default
+ro.com.android.prov_mobiledata=true
+
+# Display
+persist.vendor.display.miui.composer_boost=4-7
+ro.vendor.display.hwc_thermal_dimming=false
+vendor.display.comp_mask=0
+vendor.display.disable_3d_adaptive_tm=0
+vendor.display.disable_excl_rect=0
+vendor.display.disable_excl_rect_partial_fb=1
+vendor.display.disable_hw_recovery_dump=1
+vendor.display.disable_offline_rotator=1
+vendor.display.disable_scaler=0
+vendor.display.disable_sdr_dimming=1
+vendor.display.disable_sdr_histogram=1
+vendor.display.disable_stc_dimming=1
+vendor.display.enable_async_powermode=0
+vendor.display.enable_async_vds_creation=1
+vendor.display.enable_display_extensions=1
+vendor.display.enable_dpps_dynamic_fps=1
+vendor.display.enable_early_wakeup=1
+vendor.display.enable_fb_scaling=1
+vendor.display.enable_hdr10_gpu_target=1
+vendor.display.enable_optimize_refresh=0
+vendor.display.enable_rc_support=1
+vendor.display.use_layer_ext=0
+vendor.display.use_smooth_motion=0
+vendor.display.vds_allow_hwc=1
+
+# Graphics
+graphics.gpu.profiler.support=true
+ro.hardware.egl=adreno
+ro.hardware.vulkan=adreno
+ro.opengles.version=196610
+vendor.gralloc.disable_ubwc=0
+
+# Logging
+ro.logd.size=2M
+
+# Media
 debug.c2.use_dmabufheaps=1
 debug.stagefright.c2inputsurface=-1
 debug.stagefright.ccodec=4
@@ -195,15 +196,15 @@ vendor.mm.enable.qcom_parser=16777215
 vendor.qc2audio.per_frame.flac.dec.enabled=true
 vendor.qc2audio.suspend.enabled=true
 
-# Camera
-camera.disable_zsl_mode=true
-persist.vendor.vcb.ability=true
-persist.vendor.vcb.enable=false
-ro.camera.enableCamera1MaxZsl=1
+# Performance and power
+ro.vendor.extension_library=libqti-perfd-client.so
+ro.vendor.perf-hal.ver=2.3
+ro.vendor.perf.scroll_opt=1
+ro.vendor.perf.scroll_opt.heavy_app=2
+vendor.pasr.activemode.enabled=false
+vendor.power.pasr.enabled=false
 
-# Radio: QCRIL, IMS, 5G
-# persist.dbg.*_avail_ovr: the IMS features are offered for every carrier; the
-# modem (MBN of the carrier) and CarrierConfig decide whether IMS registers.
+# Radio
 persist.dbg.volte_avail_ovr=1
 persist.dbg.vt_avail_ovr=1
 persist.dbg.wfc_avail_ovr=1
@@ -217,6 +218,7 @@ persist.vendor.radio.enableadvancedscan=true
 persist.vendor.radio.game_hand=1
 persist.vendor.radio.procedure_bytes=SKIP
 persist.vendor.radio.sib16_support=1
+persist.vendor.rcs.singlereg.feature=1
 ro.telephony.default_network=33,33
 ro.vendor.miui.build.region=cn
 ro.vendor.radio.5g=3
@@ -224,46 +226,25 @@ ro.vendor.radio.build_profile=v-stable
 ro.vendor.radio.features_common=3
 telephony.lteOnCdmaDevice=1
 
-# Data: netmgrd (mobile data) and CNE (Wi-Fi quality for Wi-Fi calling), which
-# stock sets in the system build.prop. Not the concurrent persist.vendor.data.mode
-# of stock: in that mode init.class_main.sh starts QTI and ADPL, which serve the
-# rmnet and DPL USB functions this tree leaves out (init.qcom.usb.rc), and QTI,
-# without /dev/rmnet_ctrl, exited every 10 seconds and was restarted.
-persist.vendor.cne.feature=1
-# DPM: vendor.dpmd and dpmQmiMgr start on these (their stock .rc files); feature 1
-# is fast dormancy only (bit 8, TCM, off as on stock). dpmserviceapp serves the
-# vendor daemon when vndr.feature is not 0.
-persist.vendor.dpm.vndr.feature=1
-persist.vendor.dpm.vndr.halservice.enable=1
-persist.vendor.dpm.vndr.idletimer.mode=default
-# Mobile data in the setup wizard. Until setup is finished (DEVICE_PROVISIONED
-# is 0) the Android 17 DataSettingsManager enables mobile data only if
-# DEVICE_PROVISIONING_MOBILE_DATA_ENABLED is set, whose default is this
-# property (false when unset). Without it the setup wizard had no internet
-# without Wi-Fi ("getDataEnabled during provisioning retVal=false").
-ro.com.android.prov_mobiledata=true
+# Security
+ro.frp.pst=/dev/block/bootdevice/by-name/frp
+ro.hardware.keystore_desede=true
+ro.oem_unlock_supported=1
+vendor.gatekeeper.disable_spu=true
 
-# Bluetooth
-bluetooth.profile.asha.central.enabled=true
-persist.bluetooth.a2dp_offload.cap=sbc-aac-aptx-aptxhd-ldac-lhdc
-persist.bluetooth.a2dp_offload.disabled=false
-persist.vendor.qcom.bluetooth.a2dp_mcast_test.enabled=false
-persist.vendor.qcom.bluetooth.a2dp_offload_cap=sbc-aptx-aptxtws-aptxhd-aac-ldac-aptxadaptiver2
-persist.vendor.qcom.bluetooth.aac_frm_ctl.enabled=true
-persist.vendor.qcom.bluetooth.aac_vbr_ctl.enabled=true
-persist.vendor.qcom.bluetooth.aptxadaptiver2_1_support=true
-persist.vendor.qcom.bluetooth.scram.enabled=false
-persist.vendor.qcom.bluetooth.twsp_state.enabled=false
-ro.bluetooth.a2dp_offload.supported=true
-ro.vendor.bluetooth.csip_qti=true
+# Sensors
+persist.vendor.sensors.timesync=true
 
-# Wi-Fi
-ro.hardware.wlan.chip=qca6490
-ro.hardware.wlan.dbs=2
-ro.hardware.wlan.mimo=1
-ro.hardware.wlan.vendor=qcom
-ro.vendor.net.enable_dual_wifi=1
-ro.vendor.net.enable_passpoint_r1=1
+# SoC
+ro.soc.manufacturer=QTI
+ro.soc.model=SM8475
+
+# Storage
+persist.sys.fuse.passthrough.enable=true
+ro.incremental.enable=yes
+
+# Subsystem restart
+persist.vendor.ssr.restart_level=ALL_ENABLE
 
 # USB
 sys.usb.mtp.batchcancel=1
@@ -276,30 +257,11 @@ vendor.usb.rndis.func.name=gsi
 vendor.usb.use_ffs_mtp=1
 vendor.usb.use_gadget_hal=0
 
-# Performance, memory and power
-persist.sys.fuse.passthrough.enable=true
-ro.vendor.perf-hal.ver=2.3
-ro.vendor.perf.scroll_opt=1
-ro.vendor.perf.scroll_opt.heavy_app=2
-vendor.pasr.activemode.enabled=false
-vendor.power.pasr.enabled=false
-
-# Security: gatekeeper, keystore, FRP, OEM unlock
-ro.frp.pst=/dev/block/bootdevice/by-name/frp
-ro.hardware.keystore_desede=true
-ro.oem_unlock_supported=1
-vendor.gatekeeper.disable_spu=true
-
-# Logging
-ro.logd.size=2M
-
-# Other
-persist.vendor.bt.aac_frm_ctl.enabled=true
-persist.vendor.bt.aac_vbr_frm_ctl.enabled=true
-persist.vendor.rcs.singlereg.feature=1
-persist.vendor.sensors.timesync=true
-persist.vendor.ssr.restart_level=ALL_ENABLE
-ro.incremental.enable=yes
-ro.vendor.extension_library=libqti-perfd-client.so
-vendor.gralloc.disable_ubwc=0
+# Wi-Fi
+ro.hardware.wlan.chip=qca6490
+ro.hardware.wlan.dbs=2
+ro.hardware.wlan.mimo=1
+ro.hardware.wlan.vendor=qcom
+ro.vendor.net.enable_dual_wifi=1
+ro.vendor.net.enable_passpoint_r1=1
 wifi.aware.interface=wifi-aware0

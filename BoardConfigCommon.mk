@@ -169,7 +169,8 @@ BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX_LOCATION := 2
 VENDOR_SECURITY_PATCH := 2026-02-01
 
 # Properties of the stock OS3.0.8.0 vendor and odm the shipped components
-# read (vendor.prop, odm.prop); devices append their own vendor.prop.
+# read (vendor.prop, odm.prop); devices append their own vendor.prop. The
+# files go into build.prop as they are: the reasons are in docs/PROPERTIES.md.
 TARGET_VENDOR_PROP += $(COMMON_PATH)/vendor.prop
 TARGET_ODM_PROP += $(COMMON_PATH)/odm.prop
 # The Bluetooth profiles of the stock product and system_ext (product.prop).
