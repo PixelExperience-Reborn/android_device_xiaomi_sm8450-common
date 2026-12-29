@@ -170,6 +170,21 @@ mapper and `libgralloc.qti` together), never one library.
   check them against VINTF.
 * SELinux policy for the closed services (stage D).
 
+## Firmware anti-rollback
+
+The firmware images of mondrian's `firmware-files.txt` (abl, xbl, tz, hyp, ...)
+are flashed with the ROM. The SM8475 boot chain refuses an image whose
+anti-rollback version is below the one fused in the SoC (the phone stays in
+EDL 9008, which only an authorized Xiaomi account can flash), and booting a
+higher version raises the fuse for good. Every signed image of OS3.0.8.0
+(China, the pinned OTA) and of OS3.0.5.0.VMNMIXM (Global, the latest global
+release) carries version 1, read from the signing metadata of the official OTA
+payloads; the xbl and xbl_config code of both is byte-identical, only the
+signatures differ. `tools/firmware_rollback.py` checks every extracted
+firmware image and stops the extraction when a version is not 1 or the
+signing metadata cannot be read, so a change of the pinned firmware cannot
+raise the fuse above the official firmware or flash below it unnoticed.
+
 ## Usage
 
 ```

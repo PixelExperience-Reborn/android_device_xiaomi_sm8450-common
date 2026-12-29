@@ -155,8 +155,29 @@ def read_firmware(path: Path, source: dict, kind: str = "firmware") -> list[tupl
 
 
 def firmware(location: str | None, source: dict, lists, images: Path | None, verify_only: bool,
-             jobs: int) -> list[str]:
-    """Copy or extract each listed firmware image; return the problems."""
+             jobs: int, rollback: bool = False) -> list[str]:
+    """Copy or extract each listed firmware image; return the problems.
+
+    With `rollback`, every image must also carry the anti-rollback version of
+    mondrian's official firmware (tools/firmware_rollback.py).
+    """
+    problems = _firmware_images(location, source, lists, images, verify_only, jobs)
+    if rollback and lists and not problems:
+        from firmware_rollback import check  # noqa: E402
+        checked = 0
+        for _, out, entries in lists:
+            for name, _ in entries:
+                for path in (out / f"{name}.img", images / f"{name}.img" if images else None):
+                    if path is not None and path.is_file():
+                        problems += check(path)
+                        checked += 1
+                        break
+        print(f"anti-rollback: {checked} firmware images checked")
+    return problems
+
+
+def _firmware_images(location: str | None, source: dict, lists, images: Path | None,
+                     verify_only: bool, jobs: int) -> list[str]:
     problems, from_ota = [], []
     for lst, out, entries in lists:
         for name, digest in entries:
@@ -346,7 +367,8 @@ def main() -> int:
                             record["fixups"] = applied
                         fixups[str(lst.name)][entry.path] = record
             print(f"{lst}: {len(entries)} files checked")
-        problems += firmware(args.ota, source, fw_lists, args.images_dir, args.verify_only, args.jobs)
+        problems += firmware(args.ota, source, fw_lists, args.images_dir, args.verify_only, args.jobs,
+                             rollback=True)
         problems += firmware(args.ota, source, [k[:3] for k in k_lists], args.images_dir, args.verify_only,
                              args.jobs)
         if not problems and not args.verify_only:
