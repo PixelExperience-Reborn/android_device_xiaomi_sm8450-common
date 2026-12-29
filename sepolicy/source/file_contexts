@@ -29,3 +29,7 @@
 
 # The audio event log of the xlogchar module (sepolicy/vendor/device.te).
 /dev/xlog                                                           u:object_r:sound_device:s0
+
+# Consumer IR AIDL service (ir/) and the ir-spi transmitter it writes (sepolicy/vendor/device.te).
+/(vendor|system/vendor)/bin/hw/android\.hardware\.ir-service\.xiaomi    u:object_r:hal_ir_default_exec:s0
+/dev/ir_spi                                                         u:object_r:ir_spi_device:s0

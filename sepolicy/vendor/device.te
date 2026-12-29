@@ -4,3 +4,7 @@
 # xlogchar: /dev/xlog (0660 system:audio in the stock vendor ueventd.rc), the event log that
 # libxlog of the audio HAL, PAL and sound trigger writes.
 type sound_device, dev_type;
+
+# ir-spi: /dev/ir_spi (0660 system:system, init.target.rc), the consumer IR transmitter that the
+# IR HAL (ir/) writes.
+type ir_spi_device, dev_type;

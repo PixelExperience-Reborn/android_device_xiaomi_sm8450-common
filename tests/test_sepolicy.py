@@ -260,7 +260,8 @@ class XiaomiAdditionsTest(unittest.TestCase):
     STOCK_LABELS = {"/data/vendor/mac_addr(/.*)?": "vendor_mac_vendor_data_file",
                     "/dev/socket/audio_us_socket_0": "audio_socket",
                     "/dev/socket/audio_us_socket_1": "audio_socket",
-                    "/dev/xlog": "sound_device"}
+                    "/dev/xlog": "sound_device",
+                    "/dev/ir_spi": "ir_spi_device"}
 
     def test_labels_are_those_of_stock(self):
         contexts = {key: ctx.split(":")[2] for _, key, ctx in entries(ROOT, "file_contexts")}

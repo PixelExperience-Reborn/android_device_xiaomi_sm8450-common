@@ -89,7 +89,7 @@ VINTF (`vintf_fragments` модулей).
 | perf, capabilityconfigstore, servicetracker, limits, dsp, qseecom, qteeconnector | — (vendor) | — | сток (с passthrough-реализациями, где служба их грузит) |
 | vibrator | AIDL 1, экземпляр **`vibratorfeature`** | AIDL 1–2 (`default`) | сток, в mondrian: служба HyperOS `vendor.xiaomi.hardware.vibratorfeature.service` с волнами эффектов под мотор (`<id>_seqbinwav_P_RTP.bin`, id = Effect AOSP 0–9) и калибровкой persist; экземпляр `vibratorfeature` в расширении матрицы mondrian, фреймворк (Java и libvibratorservice) берёт его, когда `default` не объявлен, как HyperOS. Служба Qualcomm (`vendor/qcom/opensource/vibrator`) не ставится |
 | biometrics.fingerprint | HIDL 2.1 + расширения Xiaomi | HIDL 2.1–2.3 / AIDL 2 | этап C: AIDL UDFPS поверх стокового `mfp-daemon` |
-| ir | HIDL 1.0 | **только AIDL 1** | этап C: AIDL IR (`/dev/ir_spi`) |
+| ir | HIDL 1.0 | **только AIDL 1** | из исходников: `ir/` (`android.hardware.ir-service.xiaomi`, `IConsumerIr/default`) поверх `/dev/ir_spi` стокового `ir-spi.ko`, поток бит как у стокового `consumerir.qcom.so`; ставит mondrian вместе с `android.hardware.consumerir` |
 | media.omx | HIDL 1.0 `default` | HIDL 1.0 | в mondrian: служба AOSP `android.hardware.media.omx@1.0-service` с OMX-плагином Dolby (AC-3, E-AC-3, AC-4) |
 | vendor.dolby.hardware.dms | HIDL 2.0 `default` | — (матрица устройства) | в mondrian: стоковая служба Dolby Atmos |
 | dumpstate, atrace | HIDL | — | не ставим |

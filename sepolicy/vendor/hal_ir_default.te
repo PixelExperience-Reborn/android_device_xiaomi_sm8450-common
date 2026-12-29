@@ -1,0 +1,4 @@
+# Hand-written (not generated): the consumer IR HAL (ir/, android.hardware.ir-service.xiaomi;
+# hal_ir_default of the AOSP vendor policy) sets the transfer length of /dev/ir_spi with the
+# LIRC_SET_SEND_MODE ioctl and writes the bit stream, as the stock policy allows its IR HAL.
+allow hal_ir_default ir_spi_device:chr_file { ioctl read write open };

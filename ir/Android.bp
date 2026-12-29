@@ -1,0 +1,27 @@
+//
+// SPDX-FileCopyrightText: PixelExperience-Reborn
+// SPDX-License-Identifier: Apache-2.0
+//
+// Consumer IR AIDL service (android.hardware.ir 1) of the Xiaomi ir-spi
+// transmitter, in place of the stock HIDL ir@1.0 service and its closed
+// consumerir.qcom.so, which Android 17 no longer accepts. It sends the bit
+// stream of the stock HAL (ir_spi_encoder.h) through the stock ir-spi.ko.
+
+cc_binary {
+    name: "android.hardware.ir-service.xiaomi",
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.ir-service.xiaomi.rc"],
+    vintf_fragments: ["android.hardware.ir-service.xiaomi.xml"],
+    srcs: ["main.cpp"],
+    shared_libs: [
+        "android.hardware.ir-V1-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}

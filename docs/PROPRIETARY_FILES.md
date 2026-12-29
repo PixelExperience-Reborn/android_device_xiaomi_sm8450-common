@@ -113,10 +113,13 @@ release, by their source strings:
 If GPU, video, DSP or Wi-Fi misbehave on the device, these are the exact
 Qualcomm CodeLinaro releases to update the drivers to.
 
-**Consumer IR** needs no blob: our kernel builds Xiaomi's `ir-spi` driver
-(`CONFIG_IR_SPI=m`, `/dev/ir_spi`, DT node `ir-spi` in `xiaomi-sm8475-common.dtsi`),
+**Consumer IR** needs no blob: the stock vendor_dlkm loads Xiaomi's `ir-spi`
+driver (`ir-spi.ko`, `/dev/ir_spi`, DT node `ir-spi` in `xiaomi-sm8475-common.dtsi`),
 which is all the closed `consumerir.qcom.so` uses, and `android.hardware.ir@1.0`
-no longer exists in AOSP 17. IR becomes an AIDL HAL in `hardware/xiaomi`.
+no longer exists in AOSP 17. IR is the AIDL HAL of this tree (`ir/`,
+`android.hardware.ir-service.xiaomi`): it sends the bit stream of the stock HAL,
+bit for bit (`tests/test_ir_spi_encoder.py`), and mondrian declares
+`android.hardware.consumerir` with it.
 
 **Android 17.** The AOSP 17 framework accepts vendor FCM level 7 and newer.
 35 of the 40 standard HALs of this vendor satisfy level 7; the other five
