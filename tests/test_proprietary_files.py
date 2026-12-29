@@ -73,6 +73,31 @@ SOURCE_BUILT = {
 }
 
 
+# PRODUCT_COPY_FILES keeps the first copy to a destination and drops the rest
+# (build/make/core/Makefile, product_copy_files_ignored.txt), and the entries of
+# an inherited makefile come where inherit-product is called: the vendor
+# makefile of this list, inherited at the top, would win over the tree's own
+# file of the same destination.
+_OUT = {"$(TARGET_COPY_OUT_VENDOR)": "vendor", "$(TARGET_COPY_OUT_ODM)": "odm",
+        "$(TARGET_COPY_OUT_PRODUCT)": "product", "$(TARGET_COPY_OUT_SYSTEM_EXT)": "system_ext",
+        "$(TARGET_COPY_OUT_SYSTEM)": "system"}
+
+
+def copy_destinations(makefile):
+    text = makefile.read_text().replace("\\\n", " ")
+    found = set()
+    for match in re.finditer(r"^\s*PRODUCT_COPY_FILES\s*[+:]?=(.*)$", text, re.M):
+        for word in match.group(1).split():
+            if word.startswith("#"):
+                break
+            if ":" in word:
+                destination = word.split(":")[1]
+                for macro, partition in _OUT.items():
+                    destination = destination.replace(macro, partition)
+                found.add(destination)
+    return found
+
+
 class ProprietaryList(unittest.TestCase):
     entries = extract.read_list(LIST)
 
@@ -95,6 +120,11 @@ class ProprietaryList(unittest.TestCase):
                 for pattern in FORBIDDEN:
                     self.assertIsNone(re.search(pattern, entry.path), pattern)
                 self.assertNotIn(Path(entry.path).name, SOURCE_BUILT)
+
+    def test_files_of_the_tree_are_not_listed(self):
+        tree = copy_destinations(ROOT / "common.mk")
+        self.assertIn("vendor/etc/snapdragon_color_libs_config.xml", tree)
+        self.assertEqual(sorted(tree & {entry.path for entry in self.entries}), [])
 
     def test_header_names_the_pinned_ota(self):
         head = LIST.read_text().split("# ===", 1)[0]

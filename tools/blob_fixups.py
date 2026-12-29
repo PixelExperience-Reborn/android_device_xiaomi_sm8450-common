@@ -452,16 +452,6 @@ FIXUPS = {
     # the parser would skip it, it is dropped so the file matches the schema.
     "product/etc/displayconfig/display_id_4630946545580055170.xml": [
         ("regex_replace", r"^[ \t]*<thermalStatusLimit>\w+</thermalStatusLimit>[ \t]*\r?\n", "")],
-    # Snapdragon color (STC) libraries of the composer: the QDCM stage alone.
-    # It loads the panel calibration (qdcm_calib_data_<panel>.json) through
-    # libqdcm-json-mode-parser and gives the color modes and render intents
-    # to SurfaceFlinger. The stock second stage, libmi-stc-HW-modulate, links
-    # the MIUI eye-care and XML libraries of the excluded vendor.xiaomi
-    # display feature stack and is not shipped.
-    "vendor/etc/snapdragon_color_libs_config.xml": [
-        ("regex_replace",
-         r"^[ \t]*<Library>\n[ \t]*<Name>libmi-stc-HW-modulate\.so</Name>\n"
-         r"[ \t]*<ProcessingOrder>2</ProcessingOrder>\n[ \t]*</Library>\n", "")],
     "vendor/etc/media_codecs_cape.xml": [
         ("regex_replace", r'^[ \t]*<Include href="media_codecs_google_(audio|c2|telephony)\.xml" ?/>\r?\n', "")],
     # Volume curves of HyperOS for the AOSP 17 default engine (mondrian's
