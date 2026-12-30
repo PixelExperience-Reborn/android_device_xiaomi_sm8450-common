@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check rootdir/etc/fstab.qcom against the stock OS3.0.8.0 fstab and our kernel.
+"""Check rootdir/etc/fstab.qcom against the stock OS3.0.8.0 fstab.
 
 The fstab is derived from vendor/etc/fstab.qcom of the official OTA
 OS3.0.8.0.VMNCNXM (also the first_stage_ramdisk fstab of its vendor_boot).
 This tool checks that:
   - the entries are exactly the stock entries we keep (MIUI mi_ext/overlay
     mounts and the absent SD card slot are dropped);
-  - every /data F2FS option is one our 5.10.81 kernel parses (an unknown
-    option makes the mount fail);
+  - the /data mount options are those of stock: the kernel is the stock one,
+    and an option it does not know makes the mount fail;
   - verified boot, first-stage mounting and file-based encryption follow stock;
   - the fstab is installed to vendor/etc, the vendor ramdisk first stage and
     used by recovery.
-With --stock PATH it also compares the file with the stock fstab line by line,
-allowing only the documented differences.
+With --stock PATH it also compares the file with the stock fstab line by line.
 """
 import argparse
 import sys
@@ -44,14 +43,12 @@ EXPECTED = [(p, "/" + p, fs) for p in DYNAMIC for fs in ("ext4", "erofs")] + [
 DROPPED_MOUNTS = {"/mnt/vendor/mi_ext", "/mi_ext", "/storage/sdcard1"}
 DROPPED_DEVICES = {"mi_ext", "overlay"}
 
-# /data mount options: VFS options plus the F2FS options of our kernel
-# (fs/f2fs/super.c of android_kernel_xiaomi_sm8450 2efda4c).
-VFS_OPTIONS = {"noatime", "nosuid", "nodev"}
-KERNEL_F2FS_OPTIONS = {
-    "discard", "reserve_root", "resgid", "fsync_mode", "inlinecrypt", "gc_merge",
-    "compress_mode", "compress_cache", "atgc", "checkpoint_merge",
-}
-NOT_IN_OUR_KERNEL = {"age_extent_cache"}  # Linux 6.2
+# /data mount options of stock, all known to its kernel (GKI 5.10.236-android12-9).
+DATA_OPTIONS = [
+    "noatime", "nosuid", "nodev", "discard", "reserve_root=32768", "resgid=1065",
+    "fsync_mode=nobarrier", "inlinecrypt", "gc_merge", "compress_mode=user",
+    "compress_cache", "age_extent_cache", "atgc",
+]
 
 FBE = "aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized+wrappedkey_v0"
 MDE = "aes-256-xts:wrappedkey_v0"
@@ -110,10 +107,7 @@ def validate_rows(rows):
         require(flag in metadata, f"/metadata: missing {flag}")
 
     data = by[("/data", "f2fs")]
-    for option in data["options"]:
-        name = option.split("=", 1)[0]
-        require(name not in NOT_IN_OUR_KERNEL, f"/data: {name} is not supported by our 5.10.81 kernel")
-        require(name in VFS_OPTIONS | KERNEL_F2FS_OPTIONS, f"/data: unknown mount option {name}")
+    require(data["options"] == DATA_OPTIONS, "/data: mount options differ from stock")
     flags = data["flags"]
     require(flags.get("fileencryption") == FBE, "/data: file-based encryption differs from stock")
     require(flags.get("metadata_encryption") == MDE, "/data: metadata encryption differs from stock")
@@ -142,7 +136,7 @@ def validate_installed():
 
 
 def compare_with_stock(rows, stock_text):
-    """Every kept line must equal stock, except the documented /data option."""
+    """Every kept line must equal stock."""
     stock = {}
     for row in parse_fstab(stock_text):
         if row["mount"] in DROPPED_MOUNTS or row["device"] in DROPPED_DEVICES:
@@ -154,10 +148,7 @@ def compare_with_stock(rows, stock_text):
     require(set(stock) == set(ours), f"kept entries differ from stock: {sorted(set(stock) ^ set(ours))}")
     for key, row in ours.items():
         theirs = stock[key]
-        options = theirs["options"]
-        if key == ("/data", "f2fs"):
-            options = [o for o in options if o.split("=", 1)[0] not in NOT_IN_OUR_KERNEL]
-        require(row["device"] == theirs["device"] and row["options"] == options
+        require(row["device"] == theirs["device"] and row["options"] == theirs["options"]
                 and row["flags"] == theirs["flags"], f"{key}: differs from stock")
 
 
@@ -184,7 +175,7 @@ def main():
         print(f"[FAIL] {error}", file=sys.stderr)
         return 1
     print(f"[PASS] fstab.qcom: {len(rows)} stock-derived entries, installed for first stage, "
-          "vendor and recovery" + (", identical to stock except documented differences" if args.stock else ""))
+          "vendor and recovery" + (", each identical to stock" if args.stock else ""))
     return 0
 
 

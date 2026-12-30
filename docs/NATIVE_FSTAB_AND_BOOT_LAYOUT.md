@@ -16,19 +16,21 @@ first stage, Android and recovery share one file.
 
 Deliberate differences from stock:
 
-- `/data`: no `age_extent_cache` (Linux 6.2 F2FS option, rejected by our
-  5.10.81 kernel). All other stock F2FS options are parsed by our kernel.
 - no `mi_ext` partition and no MIUI overlay mounts on `/product` and `/system`.
 - no SD card entry (mondrian has no slot).
+
+Every other line is the stock line. Until 30.12.2026 `/data` had no
+`age_extent_cache`: the file was made for the 5.10.81 kernel used before
+27.11.2026. The stock kernel, GKI 5.10.236-android12-9, has the option.
 
 Kept from stock: EROFS and ext4 entries for the six logical partitions (images
 are EROFS), GSI `avb_keys` on `/system`, `/metadata` and `/data` with
 `formattable`, FBE v2 + wrappedkey_v0 and metadata encryption, `persist`,
 `modem` (`/vendor/firmware_mnt`), `dsp`, `bluetooth`, `qmcs` and USB OTG.
 
-`tools/validate_fstab.py` checks the entries, AVB, encryption, kernel support of
-every `/data` option and the installation; `--stock PATH` compares the file with
-the stock fstab line by line (it matches except for the documented differences).
+`tools/validate_fstab.py` checks the entries, AVB, encryption, the `/data`
+options and the installation; `--stock PATH` compares the file with the stock
+fstab line by line.
 `tests/test_fstab.py` covers it, including negative cases.
 
 The mount point directories `/vendor/firmware_mnt`, `/vendor/dsp` and

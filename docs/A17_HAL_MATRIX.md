@@ -40,13 +40,11 @@ VINTF (`vintf_fragments` модулей).
 - Матрица устройства не сверяется по HAL с манифестом фреймворка, только по
   `vendor-ndk`/`system-sdk`; `<vendor-ndk>` указывать нельзя (VNDK в Android 17
   нет, фреймворк его не объявляет).
-- **Ядро.** Матрица уровня 7 требует для 5.10 `minlts 5.10.107`, у нас 5.10.81
-  (ядро не обновляется). Сборка проверяет ядро только при
-  `PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS=true` (не задано), проверка при
-  загрузке (`verifyBuildAtBoot`) идёт с `disableKernel()`. Требования к конфигу
-  ядра T 5.10 (`android-base.config` и условные ARM64) выполнены полностью;
-  расходится только символ тулчейна `AS_IS_LLVM`, которого в 5.10.81 нет.
-  Остаётся только тест VTS на версию ядра.
+- **Ядро.** Матрица уровня 7 требует для 5.10 `minlts 5.10.107`; ядро стоковое,
+  GKI 5.10.236-android12-9, требования к версии и конфигу выполнены. При сборке
+  их проверяет `tests/test_kernel_vintf.py` дерева mondrian (почему не VINTF —
+  `docs/KERNEL_BOOT_CHAIN.md` там же), проверка при загрузке
+  (`verifyBuildAtBoot`) идёт с `disableKernel()`.
 - **ART UFFD GC**: версию ядра сборка не знает, поэтому
   `PRODUCT_ENABLE_UFFD_GC := true` задано явно (GKI android12-5.10,
   `CONFIG_USERFAULTFD=y`).

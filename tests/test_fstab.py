@@ -34,11 +34,12 @@ class FstabTests(unittest.TestCase):
                       "/mnt/vendor/persist", "/mnt/vendor/qmcs", "/storage/usbotg"):
             self.assertIn(mount, mounts)
 
-    def test_option_unknown_to_our_kernel_is_rejected(self):
-        table = rows()
-        find(table, "/data", "f2fs")["options"].append("age_extent_cache")
-        with self.assertRaisesRegex(ValueError, "not supported by our 5.10.81 kernel"):
-            validate_rows(table)
+    def test_data_options_that_differ_from_stock_are_rejected(self):
+        for change in (lambda o: o.append("unknown_option"), lambda o: o.remove("age_extent_cache")):
+            table = rows()
+            change(find(table, "/data", "f2fs")["options"])
+            with self.assertRaisesRegex(ValueError, "mount options differ from stock"):
+                validate_rows(table)
 
     def test_missing_persist_is_rejected(self):
         table = [r for r in rows() if r["mount"] != "/mnt/vendor/persist"]
@@ -57,15 +58,12 @@ class FstabTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected 5 fields"):
             parse_fstab("vendor /vendor erofs ro\n")
 
-    def test_stock_comparison_accepts_only_documented_differences(self):
+    def test_stock_comparison_accepts_only_the_dropped_entries(self):
         table = rows()
         stock_lines = []
         for r in table:
-            options = list(r["options"])
-            if r["mount"] == "/data":
-                options.append("age_extent_cache")
             flags = ",".join(k if v is None else f"{k}={v}" for k, v in r["flags"].items())
-            stock_lines.append(f"{r['device']} {r['mount']} {r['fs']} {','.join(options)} {flags}")
+            stock_lines.append(f"{r['device']} {r['mount']} {r['fs']} {','.join(r['options'])} {flags}")
         stock_lines.append("mi_ext /mnt/vendor/mi_ext erofs ro wait,slotselect,logical,nofail")
         stock_lines.append("overlay /product/app overlay ro,lowerdir=/x:/product/app check,nofail")
         stock_lines.append("/devices/platform/soc/8804000.sdhci/mmc_host* /storage/sdcard1 vfat "
