@@ -13,11 +13,42 @@ jobs:
       # The cross-tree checks (VINTF servers, audio and init files) need the
       # mondrian tree; the tests skip them with a reason when it is missing.
       - name: Check out the mondrian tree of the same branch
+        id: mondrian
         uses: actions/checkout@v4
         continue-on-error: true
         with:
           repository: PixelExperience-Reborn/android_device_xiaomi_mondrian
           ref: ${{ github.head_ref || github.ref_name }}
+          path: .ci/mondrian
+          persist-credentials: false
+      # A change of this tree alone has no branch of its name there. Take the
+      # revision the build manifest pins then: the failed checkout leaves an
+      # empty directory, which the tests take for the tree.
+      - name: Find the mondrian revision the build uses
+        id: pin
+        if: steps.mondrian.outcome == 'failure'
+        env:
+          MANIFEST_BRANCH: bringup/a17-mondrian-min-brightness-20261201
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/build.xml" \
+            "https://raw.githubusercontent.com/PixelExperience-Reborn/manifest/$MANIFEST_BRANCH/aosp17_pe_mondrian_build.xml"
+          python3 - "$RUNNER_TEMP/build.xml" >> "$GITHUB_OUTPUT" <<'PY'
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+          name = "android_device_xiaomi_mondrian"
+          revisions = [p.get("revision") for p in ET.parse(sys.argv[1]).iter("project")
+                       if p.get("name") == name]
+          if len(revisions) != 1 or not re.fullmatch("[0-9a-f]{40}", revisions[0] or ""):
+              sys.exit(f"{name}: no single pinned revision: {revisions}")
+          print(f"revision={revisions[0]}")
+          PY
+      - name: Check out the mondrian tree the build uses
+        if: steps.mondrian.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          repository: PixelExperience-Reborn/android_device_xiaomi_mondrian
+          ref: ${{ steps.pin.outputs.revision }}
           path: .ci/mondrian
           persist-credentials: false
       # The Qualcomm sm8450 policy BoardConfigCommon.mk includes, at the
