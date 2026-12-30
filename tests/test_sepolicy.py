@@ -289,6 +289,16 @@ class XiaomiAdditionsTest(unittest.TestCase):
         self.assertIn("allow hal_bluetooth_default vendor_mac_vendor_data_file:file r_file_perms;",
                       te("hal_bluetooth_default.te"))
 
+    def test_user_builds_keep_the_rights_of_the_stock_user_policy(self):
+        # The Qualcomm policy has these inside userdebug_or_eng; the stock policy, a user build,
+        # allows them (of all the userdebug rules, only these two matter to a shipped service).
+        bluetooth = te("hal_bluetooth_default.te")
+        self.assertIn("allow hal_bluetooth_default vendor_bt_data_file:dir ra_dir_perms;", bluetooth)
+        self.assertIn("allow hal_bluetooth_default vendor_bt_data_file:file create_file_perms;", bluetooth)
+        self.assertIn("binder_call(vendor_cnd, radio)", te("vendor_cnd.te"))
+        for file in sorted((ROOT / "sepolicy").rglob("*.te")):
+            self.assertNotIn("userdebug_or_eng", file.read_text(), file.name)
+
     def test_audio_stack_nodes(self):
         audio = te("hal_audio_default.te")
         self.assertIn("allow hal_audio_default sound_device:chr_file rw_file_perms;", audio)

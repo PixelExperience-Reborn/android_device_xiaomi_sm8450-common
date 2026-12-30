@@ -240,7 +240,7 @@ class BringupDiagnosticsTest(unittest.TestCase):
         # Only init service states and boot timings of the properties: the rest
         # can hold identifiers of the device or of its owner.
         self.assertIn("getprop | grep -E '^\\[(init\\.svc\\.", script)
-        self.assertNotIn("getprop >", script.replace("getprop ro.build.fingerprint >", ""))
+        self.assertNotIn("getprop >", script.replace("getprop ro.system.build.fingerprint >", ""))
 
 class BootJarsTest(unittest.TestCase):
     def test_boot_jars_are_not_in_this_namespace(self):

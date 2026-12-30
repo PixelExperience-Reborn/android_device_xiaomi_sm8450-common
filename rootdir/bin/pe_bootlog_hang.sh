@@ -30,7 +30,8 @@ stage=/dev/pe_bootlog_hang
 rm -rf "$meta" "$stage"
 mkdir -p "$meta" "$stage"
 chmod 0770 "$meta"
-getprop ro.build.fingerprint > "$meta/build.txt"
+# Of the system partition: ro.build.fingerprint is the stock one, the same for every build.
+getprop ro.system.build.fingerprint > "$meta/build.txt"
 
 # logd keeps 2 MiB a buffer (ro.logd.size): a boot that hangs for minutes
 # overruns it. 16 MiB a buffer until the next reboot.

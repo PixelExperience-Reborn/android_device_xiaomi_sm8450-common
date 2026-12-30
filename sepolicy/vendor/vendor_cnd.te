@@ -1,0 +1,4 @@
+# cnd (selection between Wi-Fi and mobile data) answers the telephony process over binder. The
+# Qualcomm policy allows that on userdebug and eng builds only; the stock OS3.0.8.0 policy, a user
+# build, does as well.
+binder_call(vendor_cnd, radio)
