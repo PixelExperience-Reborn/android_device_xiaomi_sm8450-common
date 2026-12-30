@@ -22,6 +22,10 @@
     <bool name="config_switch_phone_on_voice_reg_state_change">false</bool>
     <integer name="config_default_cellular_usage_setting">-1</integer>
     <bool name="config_supportAudioSourceUnprocessed">true</bool>
+    <!-- The stock codec driver reports wired headphones on the USB-C port through the input
+         device "Headset Jack"; the kernel has no h2w switch, which Android watches by default,
+         so headphones stayed unnoticed (stock FrameworksResTarget_Vendor). -->
+    <bool name="config_useDevInputEventForAudioJack">true</bool>
     <bool name="config_telephony5gStandalone">true</bool>
     <bool name="config_telephony5gNonStandalone">true</bool>
     <bool name="config_voice_data_sms_auto_fallback">true</bool>

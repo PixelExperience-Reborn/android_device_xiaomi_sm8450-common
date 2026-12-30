@@ -157,6 +157,14 @@ class VendorInitTest(unittest.TestCase):
         # the tethered and concurrent data modes) have nothing to serve.
         self.assertNotIn("persist.vendor.data.mode=", (ROOT / "vendor.prop").read_text())
 
+    def test_accessory_detection_follows_playback(self):
+        # libar-pal.so (stock) sets the property; the stock init hands it to the charger driver.
+        usb = self.text["init.qcom.usb.rc"]
+        for value in ("0", "1"):
+            self.assertIn(f"on property:vendor.audio.usb_cctoggle={value}\n"
+                          f"    write /sys/class/qcom-battery/screen_cctog {value}\n", usb)
+        self.assertIn("vendor/lib64/libar-pal.so", self.listed)
+
     def test_vendor_dlkm_loading_and_dsp_boot(self):
         for path in ("vendor/etc/init/hw/init.qti.kernel.rc", "vendor/bin/vendor_modprobe.sh",
                      "vendor/bin/init.class_main.sh", "vendor/bin/pm-service"):

@@ -38,7 +38,8 @@ VERIFIED_A17 = {
         config_sms_enabled_single_shift_tables config_stkNoAlphaUsrCnf config_supportAudioSourceUnprocessed
         config_supportDoubleTapSleep config_supportDoubleTapWake
         config_switch_phone_on_voice_reg_state_change config_telephony5gNonStandalone config_telephony5gStandalone
-        config_unplugTurnsOnScreen config_voice_data_sms_auto_fallback config_wifiDisplaySupportsProtectedBuffers
+        config_unplugTurnsOnScreen
+        config_useDevInputEventForAudioJack config_voice_data_sms_auto_fallback config_wifiDisplaySupportsProtectedBuffers
         config_defaultAlarmVibrationIntensity config_defaultNotificationVibrationIntensity
         config_defaultRingVibrationIntensity
         rounded_corner_radius rounded_corner_radius_bottom rounded_corner_radius_top skip_restoring_network_selection
@@ -190,6 +191,12 @@ class OverlayTest(unittest.TestCase):
                     "config_qualified_networks_service_package"):
             self.assertEqual(fw.find(f"string[@name='{key}']").text, "vendor.qti.iwlan")
         self.assertIn("vendor/app/IWlanService/IWlanService.apk", listed)
+
+    def test_wired_headphones_come_from_the_input_device(self):
+        # WiredAccessoryManager (android-17.0.0_r1) watches the h2w switch of old kernels unless
+        # this is true; the jack of wcd938x is an input device (SW_HEADPHONE_INSERT).
+        root = ET.parse(ROOT / "overlay/FrameworksResSm8450/res/values/config.xml").getroot()
+        self.assertEqual(root.find("bool[@name='config_useDevInputEventForAudioJack']").text, "true")
 
     def test_carrier_config_is_a_carrier_config_list(self):
         root = ET.parse(ROOT / "overlay/CarrierConfigResSm8450/res/xml/vendor.xml").getroot()

@@ -115,6 +115,15 @@ on property:vendor.usb.controller=* && property:vendor.usb.use_gadget_hal=0
     setprop sys.usb.controller ${vendor.usb.controller}
     setprop sys.usb.configfs 1
 
+# Detection of accessories on the USB-C port during playback: PAL sets the
+# property when it opens (1) and closes (0) an output, and the charger firmware
+# gets the state from here, as stock.
+on property:vendor.audio.usb_cctoggle=1
+    write /sys/class/qcom-battery/screen_cctog 1
+
+on property:vendor.audio.usb_cctoggle=0
+    write /sys/class/qcom-battery/screen_cctog 0
+
 on property:sys.usb.config=* && property:sys.usb.configfs=1
     rm /config/usb_gadget/g1/os_desc/b.1
 
